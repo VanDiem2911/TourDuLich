@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://tourdulich-backend.onrender.com/api/:path*" },
+    { "source": "/uploads/:path*", "destination": "https://tourdulich-backend.onrender.com/uploads/:path*" },
+    { "source": "/((?!api/|uploads/).*)", "destination": "/index.html" }
+  ]
+}
