@@ -8,6 +8,7 @@ import com.tourdulich.service.BookingService;
 import com.tourdulich.service.CartService;
 import com.tourdulich.service.PaymentService;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +16,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 /** Đặt tour, đơn của tôi, hủy đơn, thông tin thanh toán (Customer hoặc Admin đã đăng nhập). */
+@Tag(name = "Đặt tour", description = "Tạo đơn từ giỏ, xem đơn của tôi, hủy đơn, thông tin thanh toán QR")
 @RestController
 @RequestMapping("/api/bookings")
 @RequiredArgsConstructor

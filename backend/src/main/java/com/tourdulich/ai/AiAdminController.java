@@ -1,6 +1,7 @@
 package com.tourdulich.ai;
 
 import com.tourdulich.exception.ApiException;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -9,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Quản trị chỉ mục AI (chỉ ROLE_ADMIN, nằm dưới /api/admin/**). */
+@Tag(name = "Admin - Trợ lý AI", description = "Chỉ mục AI, trạng thái API key, lịch sử hội thoại (ROLE_ADMIN)")
 @RestController
 @RequestMapping("/api/admin/ai")
 @RequiredArgsConstructor

@@ -76,7 +76,8 @@ export const adminApi = {
   upload: (file) => {
     const fd = new FormData()
     fd.append('file', file)
-    return api.post('/admin/uploads', fd).then((r) => r.data)
+    // Backend nhận ảnh rồi đẩy lên Cloudinary (hoặc lưu đĩa nếu chưa cấu hình), nên cho phép lâu hơn mặc định 15 giây
+    return api.post('/admin/uploads', fd, { timeout: 60000 }).then((r) => r.data)
   },
 
   bookings: (params) => get('/admin/bookings', clean(params)),

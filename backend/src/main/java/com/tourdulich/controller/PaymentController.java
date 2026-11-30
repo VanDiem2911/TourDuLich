@@ -6,12 +6,14 @@ import com.tourdulich.dto.booking.WebhookPayload;
 import com.tourdulich.security.UserPrincipal;
 import com.tourdulich.service.PaymentService;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
+@Tag(name = "Thanh toán", description = "Giả lập thanh toán (demo) và webhook ngân hàng SePay")
 @RestController
 @RequestMapping("/api/payments")
 @RequiredArgsConstructor

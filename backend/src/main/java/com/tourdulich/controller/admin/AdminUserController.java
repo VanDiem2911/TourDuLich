@@ -8,10 +8,12 @@ import com.tourdulich.entity.enums.UserStatus;
 import com.tourdulich.security.UserPrincipal;
 import com.tourdulich.service.AdminUserService;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+@Tag(name = "Admin - Người dùng", description = "Danh sách và khóa/mở tài khoản (ROLE_ADMIN)")
 @RestController
 @RequestMapping("/api/admin/users")
 @RequiredArgsConstructor

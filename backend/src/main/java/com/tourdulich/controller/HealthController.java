@@ -1,10 +1,12 @@
 package com.tourdulich.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 
+@Tag(name = "Hệ thống", description = "Kiểm tra backend còn sống")
 @RestController
 public class HealthController {
 

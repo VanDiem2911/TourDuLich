@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, ChevronDown, Image as ImageIcon, Pencil, Plus, Trash2, Upload } from 'lucide-react'
 import { adminApi } from '../../api'
-import { uploadImage } from '../../api/cloudinary'
 import { getErrorMessage } from '../../api/client'
 import { TOUR_STATUS, fmtDateTime, money, parseItinerary } from '../../utils/format'
 import { useAsync } from '../../hooks/useAsync'
@@ -119,7 +118,7 @@ function validate(f, days) {
   return e
 }
 
-/** Tải nhiều ảnh từ máy lên Cloudinary rồi trả về danh sách URL qua onAdd. */
+/** Tải nhiều ảnh từ máy lên (qua backend) rồi trả về danh sách URL qua onAdd. */
 function GalleryUpload({ onAdd }) {
   const toast = useToast()
   const fileRef = useRef(null)
@@ -141,7 +140,7 @@ function GalleryUpload({ onAdd }) {
           toast.error(`Bỏ qua ${file.name}: vượt quá 5MB.`)
           continue
         }
-        urls.push((await uploadImage(file)).url)
+        urls.push((await adminApi.upload(file)).url)
       }
       if (urls.length) {
         onAdd(urls)
@@ -183,7 +182,7 @@ function ImageField({ value, onChange, error }) {
     if (file.size > 5 * 1024 * 1024) return toast.error('Ảnh vượt quá 5MB, hãy chọn ảnh nhỏ hơn.')
     setUploading(true)
     try {
-      const { url } = await uploadImage(file)
+      const { url } = await adminApi.upload(file)
       onChange(url)
       toast.success('Đã tải ảnh lên.')
     } catch (err) {

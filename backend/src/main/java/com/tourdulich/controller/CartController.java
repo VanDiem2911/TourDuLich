@@ -6,11 +6,13 @@ import com.tourdulich.dto.cart.CartResponse;
 import com.tourdulich.security.UserPrincipal;
 import com.tourdulich.service.CartService;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 /** Giỏ tour lưu trong CSDL theo tài khoản: bắt buộc đăng nhập (xem SecurityConfig). Mọi API trả về toàn bộ giỏ. */
+@Tag(name = "Giỏ tour", description = "Giỏ tour lưu trong CSDL theo tài khoản (cần đăng nhập)")
 @RestController
 @RequestMapping("/api/cart")
 @RequiredArgsConstructor

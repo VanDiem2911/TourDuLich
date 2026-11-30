@@ -1,6 +1,7 @@
 package com.tourdulich.tracking;
 
 import com.tourdulich.security.UserPrincipal;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 
+@Tag(name = "Theo dõi hành vi", description = "Nhận sự kiện hành vi người dùng (công khai) và thống kê cho Admin")
 @RestController
 @RequiredArgsConstructor
 public class TrackingController {

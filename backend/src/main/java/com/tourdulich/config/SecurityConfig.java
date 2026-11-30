@@ -55,6 +55,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/error", "/api/health").permitAll()
+                        // Tài liệu API (Swagger UI + OpenAPI): công khai để giảng viên và bên tích hợp xem được
+                        .requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**").permitAll()
 
                         // Auth: me bắt buộc đăng nhập, còn lại công khai (logout phải chạy được cả khi token hết hạn)
                         .requestMatchers("/api/auth/me", "/api/auth/password").authenticated()
