@@ -255,7 +255,7 @@ class KeyFailoverTest {
         assertEquals(768, embedding.dimensions());
         @SuppressWarnings("unchecked")
         java.util.Map<String, Object> chatInfo = (java.util.Map<String, Object>) registry.snapshot().get("chat");
-        assertEquals(2, chatInfo.get("keyCount"), "2 key x 1 mô hình chat mặc định (gemini-3.5-flash) = 2 đường dự phòng");
+        assertEquals(2, chatInfo.get("keyCount"), "2 key x 1 mô hình chat mặc định (gemini-3.5-flash-lite) = 2 đường dự phòng");
         assertTrue(registry.snapshot().containsKey("embedding"));
     }
 
@@ -271,6 +271,6 @@ class KeyFailoverTest {
         @SuppressWarnings("unchecked")
         java.util.Map<String, Object> chatInfo = (java.util.Map<String, Object>) registry.snapshot().get("chat");
         assertEquals(4, chatInfo.get("keyCount"), "2 key x 2 mô hình khai báo rõ = 4 đường dự phòng");
-        assertEquals(List.of("gemini-3.5-flash"), AiModelsConfiguration.chatModels(new MockEnvironment()));
+        assertEquals(List.of("gemini-3.5-flash-lite"), AiModelsConfiguration.chatModels(new MockEnvironment()));
     }
 }

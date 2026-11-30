@@ -227,7 +227,7 @@ Nút tròn góc phải dưới, mở khung chat:
 Backend tự đọc `.env` (cấu hình `spring.config.import` trong `application.yml`), không cần plugin IDE.
 
 Tên mô hình mặc định (đổi bằng biến môi trường nếu Google đổi tên hoặc ngừng hỗ trợ):
-- `GEMINI_CHAT_MODEL` mặc định `gemini-3.5-flash`.
+- `GEMINI_CHAT_MODEL` mặc định `gemini-3.5-flash-lite` (đã đổi từ `gemini-3.5-flash` vì model này hay trả lỗi 503 "high demand": đo 6 lần chỉ 2 lần thành công, bản lite đạt 6/6).
 - `GEMINI_EMBEDDING_MODEL` mặc định `gemini-embedding-001` (768 chiều).
 
 ---
