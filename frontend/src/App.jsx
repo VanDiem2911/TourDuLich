@@ -33,13 +33,14 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="tours" element={<Tours />} />
         <Route path="tours/:id" element={<TourDetail />} />
-        <Route path="cart" element={<Cart />} />
         <Route path="contact" element={<Contact />} />
         <Route path="login" element={<Login />} />
         <Route path="register" element={<Register />} />
 
         {/* Cần đăng nhập: Customer, Admin */}
         <Route element={<RequireAuth />}>
+          {/* Giỏ tour lưu theo tài khoản nên phải đăng nhập mới xem được */}
+          <Route path="cart" element={<Cart />} />
           <Route path="checkout" element={<Checkout />} />
           <Route path="booking-success/:id" element={<BookingSuccess />} />
           <Route path="payment/:id" element={<Payment />} />

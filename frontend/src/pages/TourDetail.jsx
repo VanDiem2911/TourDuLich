@@ -5,6 +5,7 @@ import { publicApi } from '../api'
 import { getErrorMessage } from '../api/client'
 import { useAsync } from '../hooks/useAsync'
 import { useCart } from '../context/CartContext'
+import { useAuth } from '../context/AuthContext'
 import { useToast } from '../components/Toast'
 import TourCard from '../components/TourCard'
 import { discountPct } from '../components/TourCard'
@@ -30,6 +31,7 @@ export default function TourDetail() {
   const navigate = useNavigate()
   const toast = useToast()
   const { add } = useCart()
+  const { isAuthenticated } = useAuth()
   const { data: tour, loading, error, status, reload } = useAsync(() => publicApi.tour(id), [id])
   const [adults, setAdults] = useState(1)
   const [children, setChildren] = useState(0)
@@ -85,14 +87,20 @@ export default function TourDetail() {
   const maxChildren = Math.max(0, seats - adults)
 
   const submit = async (goCart) => {
+    // Giỏ tour lưu theo tài khoản: chưa đăng nhập thì chuyển sang đăng nhập, xong quay lại đúng tour này
+    if (!isAuthenticated) {
+      toast.info('Vui lòng đăng nhập hoặc đăng ký để thêm tour vào giỏ hàng')
+      navigate('/login', { state: { from: `/tours/${tour.id}` } })
+      return
+    }
     setBusy(true)
     try {
       await add({ tourId: tour.id, adultQuantity: adults, childQuantity: children })
       track('add_to_cart', { tourId: tour.id, props: { adults, children, goCart } })
       if (goCart) navigate('/cart')
-      else toast.success('Đã thêm vào phiếu đặt tạm')
+      else toast.success('Đã thêm vào giỏ hàng')
     } catch (e) {
-      toast.error(getErrorMessage(e, 'Không thể thêm tour vào phiếu đặt tạm'))
+      toast.error(getErrorMessage(e, 'Không thể thêm tour vào giỏ hàng'))
     } finally {
       setBusy(false)
     }
@@ -227,7 +235,7 @@ export default function TourDetail() {
                   {busy && <span className="spinner" aria-hidden="true" />} Đặt tour này
                 </button>
                 <button type="button" className="btn btn-outline btn-block" disabled={busy} onClick={() => submit(false)}>
-                  Thêm vào phiếu đặt tạm
+                  Thêm vào giỏ hàng
                 </button>
               </div>
             </>

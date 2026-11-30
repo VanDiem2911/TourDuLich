@@ -9,7 +9,7 @@ const SLIDES = ['/img/hero/hero-1.jpg', '/img/hero/hero-2.jpg', '/img/hero/hero-
 
 const STEPS = [
   { t: 'Chọn hành trình', d: 'Lọc theo điểm đến, ngân sách, ngày đi. Mỗi tour có lịch trình từng ngày và số chỗ còn lại.' },
-  { t: 'Lưu vào phiếu đặt tạm', d: 'Thêm nhiều tour, chỉnh số người lớn và trẻ em, xem tổng tiền trước khi quyết định.' },
+  { t: 'Thêm vào giỏ hàng', d: 'Đăng nhập rồi thêm nhiều tour, chỉnh số người lớn và trẻ em, xem tổng tiền trước khi quyết định.' },
   { t: 'Xác nhận và giữ chỗ', d: 'Điền thông tin liên hệ. Chỗ được giữ ngay cho đơn của bạn, giá được tính lại ở máy chủ.' },
   { t: 'Chuyển khoản qua mã QR', d: 'Quét mã, nội dung chuyển khoản đã điền sẵn. Hệ thống tự ghi nhận khi tiền về.' },
 ]

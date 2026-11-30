@@ -5,7 +5,7 @@ Quy ước chung
 - Phân trang: query `page` (bắt đầu từ 1), `size`. Trả `PageResponse<T>`:
   `{ "content": [...], "page": 1, "size": 9, "totalElements": 36, "totalPages": 4 }`
 - Thời gian: ISO-8601 `2026-12-01T07:30:00`. Tiền: số (VND), không có phần thập phân thừa.
-- Giỏ tour lưu trong HTTP Session (cookie JSESSIONID). Mọi API giỏ trả về toàn bộ giỏ.
+- Giỏ tour lưu trong CSDL theo tài khoản (bảng `cart_items`), bắt buộc đăng nhập. Mọi API giỏ trả về toàn bộ giỏ.
 - Không bao giờ trả `passwordHash`.
 
 ## Công khai
@@ -16,11 +16,6 @@ Quy ước chung
 | GET | /api/tours/featured?limit=6 | `[TourSummary]` ACTIVE, còn chỗ, khởi hành sớm nhất sắp tới |
 | GET | /api/tours/destinations | `[ {destination, tourCount, imageUrl} ]` (ảnh = ảnh tour đầu tiên của điểm đến) |
 | GET | /api/tours/{id} | `TourDetail` = TourSummary + `itinerary`(string) + `relatedTours:[TourSummary] (<=3, cùng danh mục)`. 404 nếu không có/không ACTIVE |
-| GET | /api/cart | Cart |
-| POST | /api/cart/items | `{tourId,adultQuantity,childQuantity}` thêm (cộng dồn nếu đã có) |
-| PUT | /api/cart/items/{tourId} | `{adultQuantity,childQuantity}` ghi đè |
-| DELETE | /api/cart/items/{tourId} | xóa 1 mục |
-| DELETE | /api/cart | xóa sạch |
 | POST | /api/contacts | `{fullName,email,phone?,subject,message}` -> 201 `{message}` (giới hạn 5 lần/giờ/IP) |
 
 Kiểm tra giỏ: adultQuantity >= 1, childQuantity >= 0, tổng vé <= availableSeats, tour phải ACTIVE.
@@ -40,7 +35,12 @@ Cart:
 |---|---|---|
 | PUT | /api/auth/me | `{fullName,phone,address}` -> UserResponse |
 | PUT | /api/auth/password | `{currentPassword,newPassword}` -> 204 |
-| POST | /api/bookings | `{contactName,contactPhone,contactEmail,specialRequest?}` tạo đơn từ giỏ trong Session, trong 1 transaction: khóa dòng tour (PESSIMISTIC_WRITE), trừ `availableSeats`, snapshot giá, sinh `bookingCode` dạng `BK-yyyyMMdd-NNN` và `paymentCode` dạng `TOUR` + 6 ký tự A-Z0-9, xóa giỏ. -> 201 BookingDetail |
+| GET | /api/cart | Cart của tài khoản đang đăng nhập |
+| POST | /api/cart/items | `{tourId,adultQuantity,childQuantity}` thêm (cộng dồn nếu đã có) |
+| PUT | /api/cart/items/{tourId} | `{adultQuantity,childQuantity}` ghi đè |
+| DELETE | /api/cart/items/{tourId} | xóa 1 mục |
+| DELETE | /api/cart | xóa sạch |
+| POST | /api/bookings | `{contactName,contactPhone,contactEmail,specialRequest?}`, header tùy chọn `Idempotency-Key` (cùng khóa trong 15 phút thì trả lại đơn cũ). Tạo đơn từ giỏ (CSDL) trong 1 transaction: khóa dòng tour (PESSIMISTIC_WRITE), trừ `availableSeats`, snapshot giá, hạn thanh toán 15 phút (`paymentExpiresAt`, quá hạn tự hủy và trả chỗ), sinh `bookingCode` dạng `BK-yyyyMMdd-NNN` và `paymentCode` dạng `TOUR` + 6 ký tự A-Z0-9, bỏ các tour vừa đặt khỏi giỏ. -> 201 BookingDetail |
 | GET | /api/bookings/my-bookings | page,size,status(bookingStatus, tùy chọn) -> `PageResponse<BookingSummary>` mới nhất trước |
 | GET | /api/bookings/my-bookings/{id} | BookingDetail (chỉ đơn của mình, nếu không 404) |
 | PUT | /api/bookings/{id}/cancel | `{reason}` chỉ khi PENDING và của mình; hoàn lại chỗ; nếu đã PAID thì paymentStatus -> REFUNDED |

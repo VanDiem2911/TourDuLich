@@ -56,6 +56,25 @@ public class SchemaMigrator implements CommandLineRunner {
                 jdbc.execute("CREATE INDEX idx_bookings_expiry ON bookings (booking_status, payment_status, payment_expires_at)");
                 log.info("Đã thêm cột bookings.payment_expires_at (giữ chỗ 15 phút).");
             }
+            if (tableExists("users") && !tableExists("cart_items")) {
+                jdbc.execute("""
+                        CREATE TABLE cart_items (
+                            id             BIGINT    NOT NULL AUTO_INCREMENT,
+                            user_id        BIGINT    NOT NULL,
+                            tour_id        BIGINT    NOT NULL,
+                            adult_quantity INT       NOT NULL,
+                            child_quantity INT       NOT NULL DEFAULT 0,
+                            created_at     DATETIME  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                            updated_at     DATETIME  NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                            PRIMARY KEY (id),
+                            UNIQUE KEY uk_cart_user_tour (user_id, tour_id),
+                            KEY idx_cart_tour (tour_id),
+                            CONSTRAINT fk_cart_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+                            CONSTRAINT fk_cart_tour FOREIGN KEY (tour_id) REFERENCES tours (id) ON DELETE CASCADE
+                        ) ENGINE = InnoDB
+                        """);
+                log.info("Đã tạo bảng cart_items (giỏ tour lưu theo tài khoản).");
+            }
             if (!tableExists("user_events")) {
                 jdbc.execute("""
                         CREATE TABLE user_events (
