@@ -7,7 +7,6 @@ import com.tourdulich.security.UserPrincipal;
 import com.tourdulich.service.BookingService;
 import com.tourdulich.service.CartService;
 import com.tourdulich.service.PaymentService;
-import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -28,11 +27,11 @@ public class BookingController {
     @PostMapping
     public ResponseEntity<BookingDetail> create(@AuthenticationPrincipal UserPrincipal principal,
                                                 @Valid @RequestBody CreateBookingRequest req,
-                                                @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-                                                HttpSession session) {
+                                                @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
         // Cùng Idempotency-Key trong 15 phút thì trả lại đơn cũ, không tạo đơn trùng
-        BookingDetail detail = bookingService.create(principal.id(), cartService.lines(session), req, idempotencyKey);
-        cartService.clear(session); // chỉ chạy khi transaction đã commit thành công
+        BookingDetail detail = bookingService.create(principal.id(), cartService.lines(principal.id()), req, idempotencyKey);
+        // Chỉ chạy khi tạo đơn thành công: bỏ khỏi giỏ (CSDL) đúng các tour vừa đặt
+        cartService.removeTours(principal.id(), detail.items().stream().map(BookingItemResponse::tourId).toList());
         return ResponseEntity.status(HttpStatus.CREATED).body(detail);
     }
 

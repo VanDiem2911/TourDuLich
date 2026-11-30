@@ -17,5 +17,5 @@ Khách có thể vào trang Liên hệ trên website, điền họ tên, email, 
 - Tour trong nước: danh sách tour đi trong lãnh thổ Việt Nam.
 - Tour nước ngoài: danh sách tour đi nước ngoài.
 - Liên hệ: biểu mẫu tư vấn và bản đồ văn phòng.
-- Biểu tượng giỏ: phiếu đặt tour tạm.
+- Biểu tượng giỏ: giỏ hàng (cần đăng nhập).
 - Menu tài khoản: thông tin tài khoản, đơn đặt tour của tôi, đăng xuất.

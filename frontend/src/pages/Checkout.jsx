@@ -110,7 +110,7 @@ export default function Checkout() {
             <button type="submit" className="btn btn-accent" disabled={busy}>
               {busy && <span className="spinner" aria-hidden="true" />} {busy ? 'Đang giữ chỗ…' : 'Xác nhận đặt tour'}
             </button>
-            <Link to="/cart" className="btn btn-outline">Quay lại phiếu</Link>
+            <Link to="/cart" className="btn btn-outline">Quay lại giỏ hàng</Link>
           </div>
         </form>
 

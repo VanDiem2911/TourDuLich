@@ -15,8 +15,8 @@ Trang chi tiết hiển thị số chỗ còn lại trên tổng số chỗ. Khi
 ## Trẻ em tính giá thế nào
 Website có giá trẻ em riêng cho từng tour, thường thấp hơn giá người lớn. Độ tuổi áp dụng và quy định ngủ chung giường, ghế riêng... nằm trong phần quy định của từng tour (mục phụ thu hoặc giá bao gồm). Nếu không thấy, hỏi tư vấn viên.
 
-## Phiếu đặt tạm có giữ chỗ không
-Không. Phiếu đặt tạm chỉ là danh sách tạm trong trình duyệt. Chỗ chỉ được giữ khi khách xác nhận đặt tour và tạo thành đơn.
+## Giỏ hàng có giữ chỗ không
+Không. Giỏ hàng chỉ là danh sách tour khách đã chọn, lưu theo tài khoản. Chỗ chỉ được giữ khi khách xác nhận đặt tour và tạo thành đơn; đơn chưa thanh toán giữ chỗ trong 15 phút.
 
 ## Sau khi đặt tour tôi nhận được gì
 Mã đơn dạng BK-ngày-số thứ tự và email xác nhận (khi hệ thống gửi mail được bật). Đơn ở trạng thái Chờ xác nhận cho đến khi thanh toán hoặc được nhân viên xác nhận.

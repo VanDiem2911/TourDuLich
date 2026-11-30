@@ -21,7 +21,7 @@ export const SESSION_EXPIRED_EVENT = 'auth:session-expired'
 
 const api = axios.create({
   baseURL: '/api',
-  withCredentials: true, // gửi cookie JSESSIONID cho Session Cart
+  withCredentials: true, // giữ nguyên cấu hình cũ; xác thực bằng header Bearer, giỏ tour lưu CSDL theo tài khoản
   timeout: 15000,
 })
 

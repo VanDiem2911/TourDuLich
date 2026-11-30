@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 
 /** Hộp thoại xác nhận (đăng xuất, xóa, hủy đơn...). Esc để đóng, focus vào nút Hủy khi mở. */
 export default function ConfirmDialog({
@@ -23,7 +24,9 @@ export default function ConfirmDialog({
 
   if (!open) return null
 
-  return (
+  // Gắn thẳng vào <body>: nếu nằm trong header (có backdrop-filter) thì position: fixed bị giới hạn trong header,
+  // hộp thoại sẽ kẹt ở mép trên thay vì phủ toàn màn hình
+  return createPortal(
     <div className="modal-backdrop" onClick={onCancel}>
       <div
         className="modal"
@@ -46,6 +49,7 @@ export default function ConfirmDialog({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

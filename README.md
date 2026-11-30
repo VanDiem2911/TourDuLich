@@ -50,13 +50,14 @@ cd frontend
 npm install
 npm run dev
 ```
-Vite proxy `/api` sang `http://localhost:8080` nên không vướng CORS và cookie Session Cart hoạt động.
+Vite proxy `/api` sang `http://localhost:8080` nên không vướng CORS.
 
 ## Quy ước kỹ thuật chính
 
 - **Xác thực:** JWT (access 30 phút, refresh 7 ngày), phân quyền `ROLE_CUSTOMER` / `ROLE_ADMIN`.
   `/api/admin/**` bắt buộc ROLE_ADMIN.
-- **Giỏ tour:** lưu trong HTTP Session (cookie `JSESSIONID`), không lưu DB. Axios luôn gửi `withCredentials`.
+- **Giỏ tour:** lưu trong CSDL theo tài khoản (bảng `cart_items`), phải đăng nhập mới thêm vào giỏ được.
+  Đăng nhập lại (kể cả máy khác) vẫn thấy giỏ. Backend không dùng HTTP Session (`STATELESS`).
 - **CSDL:** do `database/schema.sql` quản lý (`ddl-auto: none`). Theo đề bài không dùng Function,
   Check Constraint, Stored Procedure; ràng buộc kiểm tra ở Frontend và Backend.
 - **Rate limit** theo IP (Bucket4j): login 5/phút, register 5/phút, refresh 10/phút, bookings 10/phút, vượt thì HTTP 429.

@@ -96,7 +96,7 @@ public class BookingService {
                 }
             }
             if (lines == null || lines.isEmpty()) {
-                throw ApiException.badRequest("Phiếu đặt tạm đang trống, vui lòng chọn tour trước khi đặt!");
+                throw ApiException.badRequest("Giỏ hàng đang trống, vui lòng chọn tour trước khi đặt!");
             }
             detail = new TransactionTemplate(txManager).execute(status -> doCreate(userId, lines, req, key));
         } finally {
@@ -175,7 +175,7 @@ public class BookingService {
             Tour tour = tours.get(e.getKey());
             if (tour == null || tour.getStatus() != TourStatus.ACTIVE) {
                 throw new ApiException(HttpStatus.CONFLICT, TourService.TOUR_NOT_FOUND
-                        + " Vui lòng xóa tour đó khỏi phiếu đặt tạm.");
+                        + " Vui lòng xóa tour đó khỏi giỏ hàng.");
             }
             CartService.CartLine line = e.getValue();
             int tickets = line.adult() + line.child();

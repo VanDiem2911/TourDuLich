@@ -13,7 +13,7 @@ import { EmptyState, ErrorState, Tile, fmtCompact } from './AdminKit'
 
 const FUNNEL = [
   { k: 'view_tour', t: 'Xem chi tiết tour' },
-  { k: 'add_to_cart', t: 'Thêm vào phiếu đặt tạm' },
+  { k: 'add_to_cart', t: 'Thêm vào giỏ hàng' },
   { k: 'begin_checkout', t: 'Vào trang đặt tour' },
   { k: 'booking_created', t: 'Đặt tour thành công' },
 ]

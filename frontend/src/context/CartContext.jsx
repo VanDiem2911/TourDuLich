@@ -5,27 +5,37 @@ import { useAuth } from './AuthContext'
 const CartContext = createContext(null)
 const EMPTY = { items: [], totalItems: 0, totalAmount: 0 }
 
-/** Giỏ tour nằm trong HTTP Session ở backend; context giữ bản sao để hiển thị và đếm số trên header. */
+/**
+ * Giỏ tour lưu trong CSDL theo tài khoản (phải đăng nhập); context giữ bản sao để hiển thị và đếm số trên header.
+ * Chưa đăng nhập thì giỏ rỗng và không gọi API. Đổi tài khoản / đăng xuất thì tải lại giỏ của người hiện tại.
+ */
 export function CartProvider({ children }) {
   const [cart, setCart] = useState(EMPTY)
-  const [loading, setLoading] = useState(true)
-  // Đăng nhập / đăng xuất thì tải lại giỏ: đăng xuất hủy session nên giỏ trên header về 0 ngay
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const userId = user?.id ?? null
+  // Giỏ đang hiển thị là của tài khoản nào: chỉ coi là "đã tải xong" khi khớp người đang đăng nhập,
+  // để trang đặt tour không tưởng giỏ trống trong lúc chờ tải giỏ của tài khoản vừa đăng nhập
+  const [loadedFor, setLoadedFor] = useState(undefined)
+  const loading = authLoading || loadedFor !== userId
 
   const refresh = useCallback(async () => {
+    if (userId == null) {
+      setCart(EMPTY)
+      setLoadedFor(null)
+      return
+    }
     try {
       setCart(await cartApi.get())
     } catch {
       setCart(EMPTY)
     } finally {
-      setLoading(false)
+      setLoadedFor(userId)
     }
-  }, [])
+  }, [userId])
 
   useEffect(() => {
-    refresh()
-  }, [refresh, userId])
+    if (!authLoading) refresh()
+  }, [refresh, authLoading])
 
   const run = useCallback(async (fn) => {
     const next = await fn()

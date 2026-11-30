@@ -133,6 +133,25 @@ CREATE TABLE IF NOT EXISTS booking_items (
 ) ENGINE = InnoDB;
 
 -- ---------------------------------------------------------------------
+-- Giỏ tour (phiếu đặt tạm) của từng tài khoản: phải đăng nhập mới thêm được.
+-- Chỉ lưu tour + số vé; giá và số chỗ luôn đọc lại từ bảng tours. Mỗi tour 1 dòng / người dùng.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS cart_items (
+    id             BIGINT    NOT NULL AUTO_INCREMENT,
+    user_id        BIGINT    NOT NULL,
+    tour_id        BIGINT    NOT NULL,
+    adult_quantity INT       NOT NULL,
+    child_quantity INT       NOT NULL DEFAULT 0,
+    created_at     DATETIME  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at     DATETIME  NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_cart_user_tour (user_id, tour_id),
+    KEY idx_cart_tour (tour_id),
+    CONSTRAINT fk_cart_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_cart_tour FOREIGN KEY (tour_id) REFERENCES tours (id) ON DELETE CASCADE
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------
 -- Bảng mở rộng (UC-16/17 Liên hệ) - chưa có entity, bổ sung ở giai đoạn sau
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS contacts (
