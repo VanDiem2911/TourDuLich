@@ -8,11 +8,13 @@ import com.tourdulich.dto.tour.TourSummary;
 import com.tourdulich.entity.enums.TourStatus;
 import com.tourdulich.service.AdminTourService;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+@Tag(name = "Admin - Tour", description = "Quản lý tour du lịch (ROLE_ADMIN)")
 @RestController
 @RequestMapping("/api/admin/tours")
 @RequiredArgsConstructor

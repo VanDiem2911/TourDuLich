@@ -7,6 +7,7 @@ import com.tourdulich.dto.tour.TourDetail;
 import com.tourdulich.dto.tour.TourSummary;
 import com.tourdulich.entity.enums.TourRegion;
 import com.tourdulich.service.TourService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,6 +21,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 /** API công khai: tour và danh mục. */
+@Tag(name = "Tour & danh mục", description = "Xem danh sách, tìm kiếm, chi tiết tour, danh mục, điểm đến (công khai, có cache Redis)")
 @RestController
 @RequiredArgsConstructor
 public class TourController {

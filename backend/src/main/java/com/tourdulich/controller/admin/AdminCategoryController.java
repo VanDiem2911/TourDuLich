@@ -7,6 +7,7 @@ import com.tourdulich.dto.common.PageResponse;
 import com.tourdulich.entity.enums.CategoryStatus;
 import com.tourdulich.service.AdminCategoryService;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@Tag(name = "Admin - Danh mục", description = "Quản lý danh mục tour (ROLE_ADMIN)")
 @RestController
 @RequestMapping("/api/admin/categories")
 @RequiredArgsConstructor

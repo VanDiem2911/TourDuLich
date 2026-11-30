@@ -81,6 +81,19 @@ spring:
               model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
               dimensions: 768
 
+# Tai lieu API: Swagger UI tai /swagger-ui.html, dac ta OpenAPI tai /v3/api-docs. Dat SWAGGER_ENABLED=false de tat khi trien khai that.
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: method
+    display-request-duration: true
+    persist-authorization: true
+  default-produces-media-type: application/json
+
 app:
   ai:
     knowledge-dir: ${AI_KNOWLEDGE_DIR:./ai-knowledge}

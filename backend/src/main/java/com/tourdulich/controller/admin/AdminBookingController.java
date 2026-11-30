@@ -9,12 +9,14 @@ import com.tourdulich.entity.enums.BookingStatus;
 import com.tourdulich.entity.enums.PaymentStatus;
 import com.tourdulich.service.AdminBookingService;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 
+@Tag(name = "Admin - Đơn đặt tour", description = "Xem đơn, đổi trạng thái, xác nhận thanh toán (ROLE_ADMIN)")
 @RestController
 @RequestMapping("/api/admin/bookings")
 @RequiredArgsConstructor

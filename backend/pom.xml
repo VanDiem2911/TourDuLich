@@ -23,6 +23,8 @@
         <bucket4j.version>8.14.0</bucket4j.version>
         <!-- Spring AI 1.1.x tương thích Spring Boot 3.5 (bản 2.x yêu cầu Spring Boot 4) -->
         <spring-ai.version>1.1.8</spring-ai.version>
+        <!-- Swagger UI + OpenAPI 3 (springdoc 2.8.x tương thích Spring Boot 3.5) -->
+        <springdoc.version>2.8.17</springdoc.version>
     </properties>
 
     <dependencyManagement>
@@ -82,6 +84,13 @@
             <artifactId>jjwt-jackson</artifactId>
             <version>${jjwt.version}</version>
             <scope>runtime</scope>
+        </dependency>
+
+        <!-- Tài liệu API tự sinh: Swagger UI tại /swagger-ui.html, đặc tả OpenAPI tại /v3/api-docs -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>${springdoc.version}</version>
         </dependency>
 
         <!-- Cache dữ liệu công khai (tour, trang chủ) bằng Redis; không có REDIS_URL thì tự tắt cache, app chạy như cũ -->

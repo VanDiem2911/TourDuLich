@@ -4,12 +4,14 @@ import com.tourdulich.dto.auth.*;
 import com.tourdulich.security.UserPrincipal;
 import com.tourdulich.service.AuthService;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+@Tag(name = "Xác thực & tài khoản", description = "Đăng ký, đăng nhập, làm mới token, hồ sơ cá nhân, đổi mật khẩu")
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
