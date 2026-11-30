@@ -62,10 +62,9 @@ services:
       PAYMENT_SIMULATE_ENABLED: ${PAYMENT_SIMULATE_ENABLED:-true} # nút "thanh toán giả lập" để demo, tắt khi chạy thật
       MAIL_ENABLED: "false" # chỉ ghi log, không gửi email thật
       GEMINI_API_KEY: ${GEMINI_API_KEY:-} # để trống = tắt trợ lý AI, phần còn lại vẫn chạy bình thường
-      # Ảnh tour Admin tải lên: để trống thì lưu vào volume "uploads"; điền đủ 3 biến thì lưu trên Cloudinary
+      # Ảnh tour Admin tải lên: để trống thì lưu vào volume "uploads"; điền đủ 2 biến thì lưu trên Cloudinary
       CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
-      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
-      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      CLOUDINARY_UPLOAD_PRESET: ${CLOUDINARY_UPLOAD_PRESET:-}
     volumes:
       # Dữ liệu mẫu (categories, tour fiditour) nạp tự động lần đầu khi bảng còn trống
       - ./database:/app/database:ro

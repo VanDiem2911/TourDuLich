@@ -44,13 +44,13 @@ public record AppProperties(Cors cors, Jwt jwt, Mail mail, Seed seed, Payment pa
     }
 
     /**
-     * Ảnh upload của Admin. Có đủ cloudName, apiKey, apiSecret thì ảnh được tải lên Cloudinary (có ký xác thực, secret chỉ ở
-     * backend); chưa cấu hình thì lưu vào thư mục {@code dir} và phục vụ tại /uploads/**.
+     * Ảnh upload của Admin. Có đủ cloudName và uploadPreset thì ảnh được tải lên Cloudinary (qua backend); chưa cấu hình thì
+     * lưu vào thư mục {@code dir} và phục vụ tại /uploads/**.
      */
     public record Upload(String dir, Cloudinary cloudinary) {
 
         public boolean cloudinaryConfigured() {
-            return cloudinary != null && has(cloudinary.cloudName()) && has(cloudinary.apiKey()) && has(cloudinary.apiSecret());
+            return cloudinary != null && has(cloudinary.cloudName()) && has(cloudinary.uploadPreset());
         }
 
         private static boolean has(String s) {
@@ -58,7 +58,7 @@ public record AppProperties(Cors cors, Jwt jwt, Mail mail, Seed seed, Payment pa
         }
     }
 
-    /** folder: thư mục trên Cloudinary để gom ảnh của dự án. */
-    public record Cloudinary(String cloudName, String apiKey, String apiSecret, String folder) {
+    /** uploadPreset: tên preset ở chế độ Unsigned (Cloudinary > Settings > Upload), quyết định thư mục và quy tắc ảnh. */
+    public record Cloudinary(String cloudName, String uploadPreset) {
     }
 }

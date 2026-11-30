@@ -27,26 +27,27 @@ class CloudinaryClientWiringTest {
 
     @Test
     void startsAndIsDisabledWhenCloudinaryIsNotConfigured() {
-        runner.withPropertyValues("app.upload.cloudinary.cloud-name=", "app.upload.cloudinary.api-key=",
-                "app.upload.cloudinary.api-secret=").run(ctx -> {
+        runner.withPropertyValues("app.upload.cloudinary.cloud-name=", "app.upload.cloudinary.upload-preset=").run(ctx -> {
             assertNull(ctx.getStartupFailure());
             assertFalse(ctx.getBean(CloudinaryClient.class).isConfigured());
         });
     }
 
     @Test
-    void startsAndIsEnabledWhenAllThreeValuesAreSet() {
-        runner.withPropertyValues("app.upload.cloudinary.cloud-name=demo", "app.upload.cloudinary.api-key=k",
-                "app.upload.cloudinary.api-secret=s", "app.upload.cloudinary.folder=tourdulich").run(ctx -> {
-            assertNull(ctx.getStartupFailure());
-            assertTrue(ctx.getBean(CloudinaryClient.class).isConfigured());
-        });
+    void startsAndIsEnabledWhenCloudNameAndPresetAreSet() {
+        runner.withPropertyValues("app.upload.cloudinary.cloud-name=demo", "app.upload.cloudinary.upload-preset=TourDuLich")
+                .run(ctx -> {
+                    assertNull(ctx.getStartupFailure());
+                    assertTrue(ctx.getBean(CloudinaryClient.class).isConfigured());
+                });
     }
 
     @Test
     void oneMissingValueKeepsItDisabled() {
-        runner.withPropertyValues("app.upload.cloudinary.cloud-name=demo", "app.upload.cloudinary.api-key=k",
-                "app.upload.cloudinary.api-secret=").run(ctx -> assertFalse(ctx.getBean(CloudinaryClient.class).isConfigured()));
+        runner.withPropertyValues("app.upload.cloudinary.cloud-name=demo", "app.upload.cloudinary.upload-preset=")
+                .run(ctx -> assertFalse(ctx.getBean(CloudinaryClient.class).isConfigured()));
+        runner.withPropertyValues("app.upload.cloudinary.cloud-name=", "app.upload.cloudinary.upload-preset=TourDuLich")
+                .run(ctx -> assertFalse(ctx.getBean(CloudinaryClient.class).isConfigured()));
     }
 
     @Test

@@ -122,7 +122,7 @@ Endpoint `/api/admin/**` chỉ dành cho tài khoản Admin. Đặt `SWAGGER_ENA
 | `SEED_DEMO_DATA` | `true` | Tạo khách hàng, đơn, liên hệ mẫu. Tắt khi triển khai thật |
 | `REDIS_URL` | trống (tắt cache) | Bật cache Redis cho trang chủ và danh sách tour, ví dụ `redis://localhost:6379` |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Địa chỉ frontend được phép gọi API, cách nhau bằng dấu phẩy |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | trống | Lưu ảnh tour trên Cloudinary (backend ký yêu cầu bằng API secret). Để trống thì lưu vào thư mục `UPLOAD_DIR` |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_UPLOAD_PRESET` | trống | Lưu ảnh tour trên Cloudinary qua upload preset (chế độ Unsigned, không cần API key). Để trống thì lưu vào thư mục `UPLOAD_DIR` |
 | `GEMINI_API_KEY` | trống (tắt AI) | Bật trợ lý AI. Xem [docs/AI_CHATBOT_VA_USER_TRACKING.md](docs/AI_CHATBOT_VA_USER_TRACKING.md) |
 | `MAIL_ENABLED`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | `false` | Gửi email thật (mặc định chỉ ghi log) |
 | `PAYMENT_*` | tài khoản mẫu | Thông tin nhận chuyển khoản QR và webhook SePay: [docs/HUONG_DAN_THANH_TOAN_SEPAY.md](docs/HUONG_DAN_THANH_TOAN_SEPAY.md) |
