@@ -2,6 +2,7 @@ package com.tourdulich.controller.admin;
 
 import com.tourdulich.dto.admin.UploadResponse;
 import com.tourdulich.service.FileStorageService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+@Tag(name = "Admin - Tải ảnh", description = "Tải ảnh tour lên: lưu trên Cloudinary nếu đã cấu hình CLOUDINARY_*, không thì lưu trên máy chủ (ROLE_ADMIN)")
 @RestController
 @RequestMapping("/api/admin/uploads")
 @RequiredArgsConstructor

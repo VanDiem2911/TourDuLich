@@ -22,6 +22,13 @@ services:
       # ----- Cache Redis (tùy chọn: tăng tốc trang chủ, danh sách và chi tiết tour) -----
       # Tạo một Key Value (Redis) trên Render cùng vùng singapore, rồi thêm biến REDIS_URL = "Internal Connection URL" của nó
       # trên dashboard (thêm tay, không khai ở đây). Không có REDIS_URL thì app vẫn chạy bình thường, chỉ là không cache.
+      # ----- Tải ảnh tour lên Cloudinary (khuyến nghị: đĩa của Render mất khi deploy lại). Lấy tại Cloudinary > Settings > API Keys -----
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
       # ----- Bảo mật -----
       - key: JWT_SECRET # Render tự sinh chuỗi ngẫu nhiên dài, không cần tự đặt
         generateValue: true

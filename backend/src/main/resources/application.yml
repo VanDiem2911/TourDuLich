@@ -133,6 +133,13 @@ app:
     simulate-enabled: ${PAYMENT_SIMULATE_ENABLED:true}
   upload:
     dir: ${UPLOAD_DIR:./uploads}
+    # Ảnh tour do Admin tải lên: đủ 3 biến CLOUDINARY_* thì lưu trên Cloudinary (nên dùng khi triển khai thật vì đĩa của Render
+    # mất khi deploy lại), không thì lưu vào thư mục UPLOAD_DIR. Lấy khóa tại Cloudinary > Settings > API Keys (Programmable Media).
+    cloudinary:
+      cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+      api-key: ${CLOUDINARY_API_KEY:}
+      api-secret: ${CLOUDINARY_API_SECRET:}
+      folder: ${CLOUDINARY_FOLDER:tourdulich}
 
 logging:
   level:

@@ -43,6 +43,22 @@ public record AppProperties(Cors cors, Jwt jwt, Mail mail, Seed seed, Payment pa
     public record Ai(String knowledgeDir, int topK, double similarityThreshold, int maxHistory, int maxMessageChars) {
     }
 
-    public record Upload(String dir) {
+    /**
+     * Ảnh upload của Admin. Có đủ cloudName, apiKey, apiSecret thì ảnh được tải lên Cloudinary (có ký xác thực, secret chỉ ở
+     * backend); chưa cấu hình thì lưu vào thư mục {@code dir} và phục vụ tại /uploads/**.
+     */
+    public record Upload(String dir, Cloudinary cloudinary) {
+
+        public boolean cloudinaryConfigured() {
+            return cloudinary != null && has(cloudinary.cloudName()) && has(cloudinary.apiKey()) && has(cloudinary.apiSecret());
+        }
+
+        private static boolean has(String s) {
+            return s != null && !s.isBlank();
+        }
+    }
+
+    /** folder: thư mục trên Cloudinary để gom ảnh của dự án. */
+    public record Cloudinary(String cloudName, String apiKey, String apiSecret, String folder) {
     }
 }
