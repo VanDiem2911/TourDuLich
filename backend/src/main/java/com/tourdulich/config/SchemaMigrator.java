@@ -46,6 +46,16 @@ public class SchemaMigrator implements CommandLineRunner {
                 jdbc.execute("ALTER TABLE tours ADD COLUMN gallery_urls TEXT NULL AFTER notes");
                 log.info("Đã thêm cột tours.gallery_urls.");
             }
+            if (tableExists("bookings") && !columnExists("bookings", "idempotency_key")) {
+                jdbc.execute("ALTER TABLE bookings ADD COLUMN idempotency_key VARCHAR(64) NULL AFTER cancel_reason");
+                jdbc.execute("CREATE UNIQUE INDEX uk_bookings_user_idem ON bookings (user_id, idempotency_key)");
+                log.info("Đã thêm cột bookings.idempotency_key (chống tạo trùng đơn).");
+            }
+            if (tableExists("bookings") && !columnExists("bookings", "payment_expires_at")) {
+                jdbc.execute("ALTER TABLE bookings ADD COLUMN payment_expires_at DATETIME NULL AFTER idempotency_key");
+                jdbc.execute("CREATE INDEX idx_bookings_expiry ON bookings (booking_status, payment_status, payment_expires_at)");
+                log.info("Đã thêm cột bookings.payment_expires_at (giữ chỗ 15 phút).");
+            }
             if (!tableExists("user_events")) {
                 jdbc.execute("""
                         CREATE TABLE user_events (

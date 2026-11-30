@@ -32,7 +32,11 @@ export const cartApi = {
 }
 
 export const bookingApi = {
-  create: (body) => post('/bookings', body),
+  /** idempotencyKey: cùng khoá gửi lại trong 15 phút thì backend trả lại đơn cũ, không tạo đơn trùng. */
+  create: (body, idempotencyKey) =>
+    api
+      .post('/bookings', body, idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : undefined)
+      .then((r) => r.data),
   mine: (params) => get('/bookings/my-bookings', clean(params)),
   detail: (id) => get(`/bookings/my-bookings/${id}`),
   cancel: (id, reason) => put(`/bookings/${id}/cancel`, { reason }),

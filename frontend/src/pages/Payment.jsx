@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Check, Copy } from 'lucide-react'
+import { Check, Clock, Copy } from 'lucide-react'
 import { bookingApi } from '../api'
 import { getErrorMessage } from '../api/client'
 import { useToast } from '../components/Toast'
@@ -29,6 +29,9 @@ function CopyRow({ label, value, copy }) {
   )
 }
 
+/** 754 giây -> "12:34". */
+const mmss = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`
+
 export default function Payment() {
   const { id } = useParams()
   const toast = useToast()
@@ -36,11 +39,16 @@ export default function Payment() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const timer = useRef(null)
+  // Hạn giữ chỗ tính theo số giây còn lại do máy chủ trả về (không phụ thuộc đồng hồ máy khách bị lệch)
+  const [deadline, setDeadline] = useState(null)
+  const [now, setNow] = useState(() => Date.now())
 
   const load = async () => {
     try {
       const d = await bookingApi.paymentInfo(id)
       setInfo(d)
+      setDeadline(d.secondsLeft >= 0 ? Date.now() + d.secondsLeft * 1000 : null)
+      setNow(Date.now())
       setError('')
       return d
     } catch (e) {
@@ -65,6 +73,13 @@ export default function Payment() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
+
+  // Đồng hồ đếm ngược: cập nhật mỗi giây khi còn hạn
+  useEffect(() => {
+    if (deadline == null) return undefined
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [deadline])
 
   const simulate = async () => {
     setBusy(true)
@@ -94,6 +109,8 @@ export default function Payment() {
 
   const paid = info.paymentStatus === 'PAID'
   const cancelled = info.bookingStatus === 'CANCELLED'
+  const secondsLeft = deadline == null ? null : Math.max(0, Math.ceil((deadline - now) / 1000))
+  const expired = !paid && !cancelled && secondsLeft === 0
 
   return (
     <div className="container">
@@ -109,6 +126,15 @@ export default function Payment() {
 
       {cancelled ? (
         <div className="alert alert-error">Đơn này đã bị hủy nên không thể thanh toán.</div>
+      ) : expired ? (
+        <div className="card" style={{ maxWidth: 560 }}>
+          <h2>Đơn đã quá hạn thanh toán</h2>
+          <p className="muted">
+            Đơn chỉ giữ chỗ trong 15 phút. Hệ thống sẽ tự hủy đơn và trả lại chỗ cho tour. Nếu bạn vừa chuyển khoản,
+            trang sẽ tự cập nhật khi ngân hàng báo về.
+          </p>
+          <Link to="/tours" className="btn btn-primary">Đặt lại tour</Link>
+        </div>
       ) : paid ? (
         <div className="card" style={{ maxWidth: 560 }}>
           <span className="success-mark"><Check size={30} aria-hidden="true" /></span>
@@ -123,6 +149,14 @@ export default function Payment() {
             <p className="field-hint" style={{ margin: 'var(--s2) 0 0' }}>Hỗ trợ mọi ứng dụng ngân hàng tại Việt Nam</p>
           </div>
           <div>
+            {secondsLeft != null && (
+              <div className={`alert ${secondsLeft <= 120 ? 'alert-warn' : 'alert-info'} pay-timer`} role="timer" aria-live="off">
+                <Clock size={18} aria-hidden="true" />
+                <span>
+                  Giữ chỗ cho bạn trong <strong className="num">{mmss(secondsLeft)}</strong>. Quá thời gian này đơn sẽ tự hủy.
+                </span>
+              </div>
+            )}
             <CopyRow label="Ngân hàng" value={info.bankName} />
             <CopyRow label="Số tài khoản" value={info.accountNumber} />
             <CopyRow label="Chủ tài khoản" value={info.accountName} />

@@ -73,6 +73,14 @@ public class Booking extends BaseEntity {
     @Column(name = "cancel_reason", length = 500)
     private String cancelReason;
 
+    /** Khoá chống tạo trùng đơn do frontend sinh (header Idempotency-Key); duy nhất theo từng người dùng. */
+    @Column(name = "idempotency_key", length = 64)
+    private String idempotencyKey;
+
+    /** Hạn thanh toán: đơn chưa trả tiền chỉ giữ chỗ đến thời điểm này, quá hạn thì tự hủy và trả chỗ. */
+    @Column(name = "payment_expires_at")
+    private LocalDateTime paymentExpiresAt;
+
     @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<BookingItem> items = new ArrayList<>();
 

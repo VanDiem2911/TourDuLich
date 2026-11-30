@@ -28,8 +28,10 @@ public class BookingController {
     @PostMapping
     public ResponseEntity<BookingDetail> create(@AuthenticationPrincipal UserPrincipal principal,
                                                 @Valid @RequestBody CreateBookingRequest req,
+                                                @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
                                                 HttpSession session) {
-        BookingDetail detail = bookingService.create(principal.id(), cartService.lines(session), req);
+        // Cùng Idempotency-Key trong 15 phút thì trả lại đơn cũ, không tạo đơn trùng
+        BookingDetail detail = bookingService.create(principal.id(), cartService.lines(session), req, idempotencyKey);
         cartService.clear(session); // chỉ chạy khi transaction đã commit thành công
         return ResponseEntity.status(HttpStatus.CREATED).body(detail);
     }
