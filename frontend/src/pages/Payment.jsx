@@ -34,10 +34,8 @@ const mmss = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String
 
 export default function Payment() {
   const { id } = useParams()
-  const toast = useToast()
   const [info, setInfo] = useState(null)
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
   const timer = useRef(null)
   // Hạn giữ chỗ tính theo số giây còn lại do máy chủ trả về (không phụ thuộc đồng hồ máy khách bị lệch)
   const [deadline, setDeadline] = useState(null)
@@ -81,18 +79,6 @@ export default function Payment() {
     return () => clearInterval(t)
   }, [deadline])
 
-  const simulate = async () => {
-    setBusy(true)
-    try {
-      await bookingApi.simulatePay(Number(id))
-      await load()
-      toast.success('Đã ghi nhận thanh toán (chế độ demo)')
-    } catch (e) {
-      toast.error(getErrorMessage(e))
-    } finally {
-      setBusy(false)
-    }
-  }
 
   if (error && !info) {
     return (
@@ -166,17 +152,6 @@ export default function Payment() {
               <span className="spinner" style={{ display: 'inline-block', verticalAlign: 'middle', marginRight: 8 }} aria-hidden="true" />
               Đang chờ ghi nhận giao dịch, trang sẽ tự cập nhật khi tiền về.
             </div>
-            {info.simulateEnabled && (
-              <div className="card" style={{ marginTop: 'var(--s5)', borderStyle: 'dashed' }}>
-                <h3 style={{ fontSize: '1rem' }}>Chế độ demo</h3>
-                <p className="muted" style={{ fontSize: '0.9rem' }}>
-                  Đang chạy môi trường thử nghiệm. Bấm nút dưới để giả lập ngân hàng báo đã nhận tiền.
-                </p>
-                <button type="button" className="btn btn-outline btn-sm" onClick={simulate} disabled={busy}>
-                  {busy && <span className="spinner" aria-hidden="true" />} Giả lập đã chuyển khoản
-                </button>
-              </div>
-            )}
             <p style={{ marginTop: 'var(--s5)' }}>
               <Link to={`/my-bookings/${info.bookingId}`}>Thanh toán sau, xem chi tiết đơn</Link>
             </p>

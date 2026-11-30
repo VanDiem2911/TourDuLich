@@ -41,7 +41,6 @@ export const bookingApi = {
   detail: (id) => get(`/bookings/my-bookings/${id}`),
   cancel: (id, reason) => put(`/bookings/${id}/cancel`, { reason }),
   paymentInfo: (id) => get(`/bookings/${id}/payment-info`),
-  simulatePay: (bookingId) => post('/payments/simulate', { bookingId }),
 }
 
 export const accountApi = {
