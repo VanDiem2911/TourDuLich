@@ -34,6 +34,9 @@ import java.util.List;
 @Conditional(AiModelsConfiguration.HasAiKeys.class)
 public class AiModelsConfiguration {
 
+    /** Mô hình chat mặc định. Chọn bản lite vì gemini-3.5-flash hay trả 503 "high demand" (đo thực tế: 2/6 lần thành công, lite 6/6). */
+    static final String DEFAULT_CHAT_MODEL = "gemini-3.5-flash-lite";
+
     /** Điều kiện bật: có ít nhất một API key trong cấu hình. */
     static class HasAiKeys implements Condition {
         @Override
@@ -71,14 +74,14 @@ public class AiModelsConfiguration {
     }
 
     static List<String> chatModels(Environment env) {
-        String raw = env.getProperty("GEMINI_CHAT_MODEL", "gemini-3.5-flash");
+        String raw = env.getProperty("GEMINI_CHAT_MODEL", DEFAULT_CHAT_MODEL);
         List<String> out = new ArrayList<>();
         for (String m : raw.split("[,;]")) {
             if (!m.isBlank() && !out.contains(m.strip())) {
                 out.add(m.strip());
             }
         }
-        return out.isEmpty() ? List.of("gemini-3.5-flash") : out;
+        return out.isEmpty() ? List.of(DEFAULT_CHAT_MODEL) : out;
     }
 
     @Bean

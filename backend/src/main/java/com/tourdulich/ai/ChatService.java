@@ -18,6 +18,7 @@ import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.document.Document;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
@@ -151,7 +152,7 @@ public class ChatService {
         }
         String answer;
         try {
-            answer = client().prompt().system(system).messages(messages).user(message).call().content();
+            answer = joinText(client().prompt().system(system).messages(messages).user(message).call().chatResponse());
         } catch (RuntimeException e) {
             log.error("Gọi Gemini thất bại: {}", e.toString());
             KeyRotation.Kind kind = KeyRotation.classify(e);
@@ -164,6 +165,24 @@ public class ChatService {
             answer = "Xin lỗi, mình chưa tìm được câu trả lời phù hợp. Quý khách vui lòng gọi hotline 1900 1234 để được tư vấn!";
         }
         return new ChatResponse(answer.strip(), sourcesIn(answer));
+    }
+
+    /**
+     * Gemini đôi khi trả một câu trả lời thành nhiều "phần" (mỗi phần là một {@link Generation}, có khi cắt giữa từ hoặc giữa
+     * liên kết). {@code ChatClient...content()} chỉ lấy phần đầu nên câu trả lời bị cụt ("Chào bạn! Tôi"); ghép đủ các phần theo thứ tự.
+     */
+    static String joinText(org.springframework.ai.chat.model.ChatResponse response) {
+        if (response == null || response.getResults() == null) {
+            return null;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (Generation g : response.getResults()) {
+            String text = g.getOutput() == null ? null : g.getOutput().getText();
+            if (text != null) {
+                sb.append(text);
+            }
+        }
+        return sb.toString();
     }
 
     // ------------------------------------------------------------------ Prompt

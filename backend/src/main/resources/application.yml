@@ -71,7 +71,7 @@ spring:
       genai:
         chat:
           options:
-            model: ${GEMINI_CHAT_MODEL:gemini-3.5-flash}
+            model: ${GEMINI_CHAT_MODEL:gemini-3.5-flash-lite}
             temperature: 0.3
         embedding:
           # Giá trị giữ chỗ: auto-config embedding luôn tạo bean kết nối và đòi có key; khi AI tắt bean này không bao giờ gọi mạng.
