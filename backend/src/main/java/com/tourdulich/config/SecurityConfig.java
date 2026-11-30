@@ -45,7 +45,10 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
                 // Xác thực bằng JWT (stateless). Chỉ tạo HTTP Session khi cần, cho Session Cart (/api/cart).
-                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+                // Tắt đổi mã phiên (session fixation): danh tính lấy từ JWT, session chỉ giữ giỏ tour. Nếu để mặc định,
+                // mỗi request đã đăng nhập đổi JSESSIONID, các request chạy song song giành nhau làm mất giỏ khi tải lại trang.
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+                        .sessionFixation(f -> f.none()))
                 // Không lưu SecurityContext vào HTTP Session: danh tính chỉ lấy từ JWT của từng request
                 // (nếu không, đổi tài khoản trên cùng trình duyệt sẽ bị giữ danh tính cũ trong JSESSIONID)
                 .securityContext(sc -> sc.securityContextRepository(new RequestAttributeSecurityContextRepository()))

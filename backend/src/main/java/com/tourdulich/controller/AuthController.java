@@ -3,6 +3,8 @@ package com.tourdulich.controller;
 import com.tourdulich.dto.auth.*;
 import com.tourdulich.security.UserPrincipal;
 import com.tourdulich.service.AuthService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -33,11 +35,16 @@ public class AuthController {
     }
 
     /**
-     * JWT là stateless nên server không giữ phiên để hủy; client xóa token. Endpoint vẫn có để
-     * client gọi thống nhất theo đặc tả, và là điểm mở rộng nếu sau này thêm danh sách thu hồi token.
+     * JWT là stateless nên server không giữ phiên đăng nhập để hủy; client xóa token. Endpoint hủy HTTP Session
+     * của trình duyệt để xóa giỏ tour (Session Cart): người dùng sau trên cùng máy không thấy giỏ của người trước.
+     * Vẫn là điểm mở rộng nếu sau này thêm danh sách thu hồi token.
      */
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout() {
+    public ResponseEntity<Void> logout(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            session.invalidate();
+        }
         return ResponseEntity.noContent().build();
     }
 
