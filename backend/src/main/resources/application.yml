@@ -38,6 +38,16 @@ spring:
     multipart:
       max-file-size: 5MB
       max-request-size: 6MB
+  data:
+    redis:
+      # Cache Redis cho dữ liệu công khai (danh mục, tour, trang chủ) bật khi đặt biến môi trường REDIS_URL, ví dụ
+      # redis://localhost:6379 hoặc rediss://:matkhau@host:6379 (rediss = có TLS). Không đặt/để trống = không dùng cache,
+      # mọi request đọc thẳng CSDL. (REDIS_URL được nạp ở config/RedisUrlEnvironmentPostProcessor, không khai báo url ở đây.)
+      # Redis chậm/chết thì bỏ qua cache sau tối đa chừng này, không để trang bị treo
+      timeout: 500ms
+      connect-timeout: 1s
+      repositories:
+        enabled: false # chỉ dùng Redis làm cache, tránh Spring Data quét repository JPA thêm một lần
   jackson:
     time-zone: Asia/Ho_Chi_Minh
     default-property-inclusion: non_null

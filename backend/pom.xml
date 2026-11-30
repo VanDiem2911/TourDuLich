@@ -84,6 +84,16 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Cache dữ liệu công khai (tour, trang chủ) bằng Redis; không có REDIS_URL thì tự tắt cache, app chạy như cũ -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-cache</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+
         <!-- Rate limiting -->
         <dependency>
             <groupId>com.bucket4j</groupId>

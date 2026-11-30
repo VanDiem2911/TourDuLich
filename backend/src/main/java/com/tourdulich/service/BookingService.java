@@ -1,5 +1,6 @@
 package com.tourdulich.service;
 
+import com.tourdulich.cache.CatalogChangedEvent;
 import com.tourdulich.dto.booking.BookingDetail;
 import com.tourdulich.dto.booking.BookingSummary;
 import com.tourdulich.dto.booking.CreateBookingRequest;
@@ -19,6 +20,7 @@ import com.tourdulich.util.Pages;
 import com.tourdulich.util.Texts;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -63,6 +65,7 @@ public class BookingService {
     private final BookingMapper mapper;
     private final MailService mailService;
     private final PlatformTransactionManager txManager;
+    private final ApplicationEventPublisher events;
 
     /** Tuần tự hóa việc sinh mã đơn trong 1 instance; khóa dòng tour (PESSIMISTIC_WRITE) lo phần tranh chấp chỗ. */
     private final ReentrantLock createLock = new ReentrantLock();
@@ -202,6 +205,7 @@ public class BookingService {
         booking.setBookingCode(nextBookingCode());
         booking.setPaymentCode(nextPaymentCode());
         bookingRepository.saveAndFlush(booking);
+        events.publishEvent(new CatalogChangedEvent()); // số chỗ trống đổi: xóa cache trang công khai sau khi commit
         log.info("Tạo đơn {} cho user {} - tổng {}", booking.getBookingCode(), userId, Money.vnd(total));
         return mapper.toDetail(booking, booking.getItems(), false);
     }
@@ -286,6 +290,9 @@ public class BookingService {
             b.setPaymentStatus(PaymentStatus.REFUNDED);
         }
         bookingRepository.save(b);
+        if (!seats.isEmpty()) {
+            events.publishEvent(new CatalogChangedEvent()); // đã hoàn chỗ: xóa cache trang công khai sau khi commit
+        }
     }
 
     /** Ghi nhận đã thanh toán: PAID + thời điểm; đơn PENDING tự chuyển CONFIRMED. */
