@@ -97,11 +97,15 @@ CREATE TABLE IF NOT EXISTS bookings (
     paid_at         DATETIME      NULL,
     payment_note    VARCHAR(500)  NULL,
     cancel_reason   VARCHAR(500)  NULL,
+    idempotency_key VARCHAR(64)   NULL,                           -- khoá chống tạo trùng đơn (frontend gửi qua header Idempotency-Key)
+    payment_expires_at DATETIME   NULL,                           -- hạn thanh toán (giữ chỗ 15 phút); quá hạn chưa trả thì tự hủy
     created_at      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uk_bookings_code (booking_code),
     UNIQUE KEY uk_bookings_payment_code (payment_code),
+    UNIQUE KEY uk_bookings_user_idem (user_id, idempotency_key),
+    KEY idx_bookings_expiry (booking_status, payment_status, payment_expires_at),
     KEY idx_bookings_user_created (user_id, created_at),
     KEY idx_bookings_status (booking_status),
     CONSTRAINT fk_bookings_user FOREIGN KEY (user_id) REFERENCES users (id)

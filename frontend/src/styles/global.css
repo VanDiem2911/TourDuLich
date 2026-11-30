@@ -508,6 +508,9 @@ textarea.input { min-height: 120px; resize: vertical; line-height: 1.55; }
 .qr-frame img { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
 .copy-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s3) 0; border-top: 1px solid var(--line); }
 .copy-row small { display: block; color: var(--muted); font-size: 0.78rem; }
+.pay-timer { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s4); }
+.pay-timer svg { flex: none; }
+.pay-timer strong { font-size: 1.1rem; }
 .copy-row strong { font-weight: 600; word-break: break-all; }
 
 /* ---------------------------- Booking list ----------------------------- */
