@@ -130,7 +130,7 @@ app:
     account-name: ${PAYMENT_ACCOUNT_NAME:CONG TY DU LICH NHOM 22}
     webhook-key: ${PAYMENT_WEBHOOK_KEY:dev-webhook-key-change-me}
     # Cho phép nút "thanh toán giả lập" để demo. PHẢI đặt false khi triển khai thật.
-    simulate-enabled: ${PAYMENT_SIMULATE_ENABLED:true}
+    simulate-enabled: ${PAYMENT_SIMULATE_ENABLED:false} # đã bỏ nút giả lập trên giao diện; API /api/payments/simulate tắt mặc định
   upload:
     dir: ${UPLOAD_DIR:./uploads}
     # Ảnh tour do Admin tải lên: đủ 2 biến CLOUDINARY_CLOUD_NAME và CLOUDINARY_UPLOAD_PRESET thì lưu trên Cloudinary (nên dùng
