@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { getErrorMessage } from '../../api/client'
 import { flush, track } from '../../tracking/tracker'
+import GoogleLoginButton from '../../components/GoogleLoginButton'
 
 export default function Login() {
   const { login, isAuthenticated, isAdmin } = useAuth()
@@ -97,6 +98,8 @@ export default function Login() {
             {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
           </button>
         </form>
+
+        <GoogleLoginButton redirectTo={from} onError={setError} text="signin_with" />
 
         <p className="auth-switch">
           Chưa có tài khoản? <Link to="/register">Đăng ký ngay</Link>

@@ -536,6 +536,11 @@ textarea.input { min-height: 120px; resize: vertical; line-height: 1.55; }
 .auth-card { width: 100%; max-width: 440px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-xl); padding: var(--s6); box-shadow: var(--shadow); }
 .auth-card h1 { font-size: 2.4rem; margin-bottom: var(--s2); }
 .auth-switch { margin-top: var(--s5); }
+.oauth { margin-top: var(--s5); }
+.oauth__divider { display: flex; align-items: center; gap: var(--s3); color: var(--muted, #6b7280); font-size: .9rem; margin-bottom: var(--s4); }
+.oauth__divider::before, .oauth__divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.oauth__google { display: flex; justify-content: center; min-height: 44px; }
+.oauth__busy { display: flex; align-items: center; justify-content: center; gap: var(--s2); margin-top: var(--s3); }
 .auth-wrap { display: grid; place-items: start center; padding: var(--s7) 0; }
 
 .contact-layout { display: grid; grid-template-columns: 5fr 7fr; gap: var(--s8); align-items: start; }

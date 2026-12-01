@@ -6,6 +6,7 @@ import com.tourdulich.entity.enums.Role;
 import com.tourdulich.entity.enums.UserStatus;
 import com.tourdulich.exception.ApiException;
 import com.tourdulich.repository.UserRepository;
+import com.tourdulich.security.GoogleTokenVerifier;
 import com.tourdulich.security.JwtService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -15,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -26,6 +28,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final MailService mailService;
+    private final GoogleTokenVerifier googleTokenVerifier;
 
     @Transactional
     public UserResponse register(RegisterRequest req) {
@@ -65,6 +68,43 @@ public class AuthService {
             throw ApiException.forbidden("Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên!");
         }
         return issueTokens(user);
+    }
+
+    /**
+     * Đăng nhập bằng Google. Email đã có tài khoản thì đăng nhập vào tài khoản đó (Google đã xác minh email),
+     * chưa có thì tự tạo tài khoản khách hàng. Tài khoản tạo qua Google có mật khẩu ngẫu nhiên không ai biết,
+     * nên chỉ đăng nhập được bằng Google (trừ khi sau này thêm chức năng đặt lại mật khẩu).
+     */
+    @Transactional
+    public AuthResponse loginWithGoogle(GoogleLoginRequest req) {
+        if (!googleTokenVerifier.isEnabled()) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Chức năng đăng nhập bằng Google chưa được bật!");
+        }
+        GoogleTokenVerifier.GoogleUser google = googleTokenVerifier.verify(req.credential())
+                .orElseThrow(() -> ApiException.unauthorized("Đăng nhập Google không hợp lệ hoặc đã hết hạn, vui lòng thử lại!"));
+        String email = normalizeEmail(google.email());
+
+        User user = userRepository.findByEmail(email).orElseGet(() -> {
+            User u = new User();
+            String name = google.name() == null || google.name().isBlank() ? email.substring(0, email.indexOf('@')) : google.name().trim();
+            u.setFullName(name.length() > 100 ? name.substring(0, 100) : name);
+            u.setEmail(email);
+            u.setPasswordHash(passwordEncoder.encode(UUID.randomUUID().toString()));
+            u.setRole(Role.ROLE_CUSTOMER);
+            u.setStatus(UserStatus.ACTIVE);
+            userRepository.save(u);
+            mailService.sendRegistrationSuccess(u);
+            return u;
+        });
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw ApiException.forbidden("Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên!");
+        }
+        return issueTokens(user);
+    }
+
+    /** Client ID cho nút Google ở frontend; rỗng nghĩa là chưa cấu hình (frontend ẩn nút). */
+    public Map<String, Object> googleConfig() {
+        return Map.of("enabled", googleTokenVerifier.isEnabled(), "clientId", googleTokenVerifier.clientId());
     }
 
     @Transactional(readOnly = true)

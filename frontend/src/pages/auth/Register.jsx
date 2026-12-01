@@ -4,6 +4,7 @@ import { authApi } from '../../api/auth'
 import { getErrorMessage, getFieldErrors } from '../../api/client'
 import { useAuth } from '../../context/AuthContext'
 import { track } from '../../tracking/tracker'
+import GoogleLoginButton from '../../components/GoogleLoginButton'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE_RE = /^0\d{9}$/
@@ -125,6 +126,9 @@ export default function Register() {
             {submitting ? 'Đang xử lý...' : 'Đăng ký'}
           </button>
         </form>
+
+        <GoogleLoginButton onError={setFormError} text="signup_with" />
+
         <p className="auth-switch">
           Đã có tài khoản? <Link to="/login">Đăng nhập</Link>
         </p>

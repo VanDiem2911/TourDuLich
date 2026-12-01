@@ -17,6 +17,8 @@ Quy ước chung
 | GET | /api/tours/destinations | `[ {destination, tourCount, imageUrl} ]` (ảnh = ảnh tour đầu tiên của điểm đến) |
 | GET | /api/tours/{id} | `TourDetail` = TourSummary + `itinerary`(string) + `relatedTours:[TourSummary] (<=3, cùng danh mục)`. 404 nếu không có/không ACTIVE |
 | POST | /api/contacts | `{fullName,email,phone?,subject,message}` -> 201 `{message}` (giới hạn 5 lần/giờ/IP) |
+| GET | /api/auth/google/config | `{enabled, clientId}`; `enabled=false` khi chưa đặt `GOOGLE_CLIENT_ID` (frontend ẩn nút Google) |
+| POST | /api/auth/google | `{credential}` = ID token từ Google Identity Services -> `AuthResponse` như /login. Email chưa có tài khoản thì tự tạo khách hàng. 401 token sai/hết hạn, 403 tài khoản bị khóa, 503 chưa cấu hình (giới hạn 10 lần/phút/IP) |
 
 Kiểm tra giỏ: adultQuantity >= 1, childQuantity >= 0, tổng vé <= availableSeats, tour phải ACTIVE.
 

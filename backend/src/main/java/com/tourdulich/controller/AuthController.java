@@ -11,6 +11,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @Tag(name = "Xác thực & tài khoản", description = "Đăng ký, đăng nhập, làm mới token, hồ sơ cá nhân, đổi mật khẩu")
 @RestController
 @RequestMapping("/api/auth")
@@ -27,6 +29,16 @@ public class AuthController {
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest req) {
         return authService.login(req);
+    }
+
+    @PostMapping("/google")
+    public AuthResponse loginWithGoogle(@Valid @RequestBody GoogleLoginRequest req) {
+        return authService.loginWithGoogle(req);
+    }
+
+    @GetMapping("/google/config")
+    public Map<String, Object> googleConfig() {
+        return authService.googleConfig();
     }
 
     @PostMapping("/refresh")

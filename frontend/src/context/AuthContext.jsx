@@ -40,6 +40,13 @@ export function AuthProvider({ children }) {
     return data.user
   }, [])
 
+  const loginWithGoogle = useCallback(async (credential) => {
+    const data = await authApi.google(credential)
+    tokenStore.set(data.accessToken, data.refreshToken)
+    setUser(data.user)
+    return data.user
+  }, [])
+
   const refreshUser = useCallback(async () => {
     const u = await authApi.me()
     setUser(u)
@@ -59,10 +66,11 @@ export function AuthProvider({ children }) {
       isAuthenticated: Boolean(user),
       isAdmin: user?.role === 'ROLE_ADMIN',
       login,
+      loginWithGoogle,
       logout,
       refreshUser,
     }),
-    [user, loading, login, logout, refreshUser],
+    [user, loading, login, loginWithGoogle, logout, refreshUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
