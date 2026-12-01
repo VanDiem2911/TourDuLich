@@ -11,6 +11,7 @@ export default function Login() {
   const location = useLocation()
   const from = location.state?.from
   const justRegistered = location.state?.registered
+  const sessionExpired = location.state?.expired
 
   const [form, setForm] = useState({ email: '', password: '' })
   const [error, setError] = useState('')
@@ -56,7 +57,12 @@ export default function Login() {
             Đăng ký tài khoản thành công! Vui lòng đăng nhập.
           </p>
         )}
-        {from && !justRegistered && <p className="field-hint">Vui lòng đăng nhập để tiếp tục.</p>}
+        {sessionExpired && (
+          <p className="alert alert-error" role="status">
+            Phiên đăng nhập đã hết hạn (quá 24 giờ). Vui lòng đăng nhập lại.
+          </p>
+        )}
+        {from && !justRegistered && !sessionExpired && <p className="field-hint">Vui lòng đăng nhập để tiếp tục.</p>}
 
         <form className="form" onSubmit={onSubmit} noValidate>
           {error && (

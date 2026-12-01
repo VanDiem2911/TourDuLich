@@ -67,7 +67,7 @@ public class AuthService {
         if (user.getStatus() != UserStatus.ACTIVE) {
             throw ApiException.forbidden("Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên!");
         }
-        return issueTokens(user);
+        return issueTokens(user, jwtService.newSessionExpiresAt());
     }
 
     /**
@@ -99,7 +99,7 @@ public class AuthService {
         if (user.getStatus() != UserStatus.ACTIVE) {
             throw ApiException.forbidden("Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên!");
         }
-        return issueTokens(user);
+        return issueTokens(user, jwtService.newSessionExpiresAt());
     }
 
     /** Client ID cho nút Google ở frontend; rỗng nghĩa là chưa cấu hình (frontend ẩn nút). */
@@ -109,12 +109,13 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public AuthResponse refresh(RefreshRequest req) {
-        Long userId = jwtService.parseUserId(req.refreshToken(), JwtService.TYPE_REFRESH)
+        // Làm mới giữ nguyên mốc hết hạn phiên: quá 24h kể từ lúc đăng nhập thì bắt buộc đăng nhập lại
+        JwtService.RefreshClaims claims = jwtService.parseRefresh(req.refreshToken())
                 .orElseThrow(() -> ApiException.unauthorized("Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại"));
-        User user = userRepository.findById(userId)
+        User user = userRepository.findById(claims.userId())
                 .filter(u -> u.getStatus() == UserStatus.ACTIVE)
                 .orElseThrow(() -> ApiException.unauthorized("Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại"));
-        return issueTokens(user);
+        return issueTokens(user, claims.sessionExpiresAt());
     }
 
     @Transactional(readOnly = true)
@@ -150,12 +151,13 @@ public class AuthService {
         userRepository.save(user);
     }
 
-    private AuthResponse issueTokens(User user) {
+    private AuthResponse issueTokens(User user, long sessionExpiresAt) {
         return new AuthResponse(
-                jwtService.generateAccessToken(user),
-                jwtService.generateRefreshToken(user),
+                jwtService.generateAccessToken(user, sessionExpiresAt),
+                jwtService.generateRefreshToken(user, sessionExpiresAt),
                 "Bearer",
                 jwtService.getAccessExpirationSeconds(),
+                sessionExpiresAt,
                 UserResponse.from(user));
     }
 

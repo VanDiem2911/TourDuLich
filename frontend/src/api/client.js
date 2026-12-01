@@ -2,17 +2,48 @@ import axios from 'axios'
 
 const ACCESS_KEY = 'tdl_access_token'
 const REFRESH_KEY = 'tdl_refresh_token'
+const SESSION_EXP_KEY = 'tdl_session_expires_at'
 
+/** Đọc payload của JWT (không kiểm chữ ký, chỉ để biết hạn); lỗi thì trả null. */
+function jwtPayload(token) {
+  try {
+    const b64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    return JSON.parse(atob(b64.padEnd(b64.length + ((4 - (b64.length % 4)) % 4), '=')))
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Phiên đăng nhập sống tối đa 24h kể từ lúc đăng nhập (backend quyết định, trả về sessionExpiresAt).
+ * Hết hạn thì xóa token khỏi trình duyệt và bắt đăng nhập lại.
+ */
 export const tokenStore = {
   getAccess: () => localStorage.getItem(ACCESS_KEY),
   getRefresh: () => localStorage.getItem(REFRESH_KEY),
-  set(access, refresh) {
+  set(access, refresh, sessionExpiresAt) {
     localStorage.setItem(ACCESS_KEY, access)
     if (refresh) localStorage.setItem(REFRESH_KEY, refresh)
+    if (sessionExpiresAt) localStorage.setItem(SESSION_EXP_KEY, String(sessionExpiresAt))
+  },
+  /** Mốc hết hạn phiên (epoch ms); phiên cũ chưa lưu mốc thì lấy từ refresh token. */
+  getSessionExpiresAt() {
+    const saved = Number(localStorage.getItem(SESSION_EXP_KEY))
+    if (saved) return saved
+    const refresh = localStorage.getItem(REFRESH_KEY)
+    const p = refresh && jwtPayload(refresh)
+    if (p?.sexp) return Number(p.sexp)
+    return p?.exp ? p.exp * 1000 : null
+  },
+  isSessionExpired() {
+    if (!localStorage.getItem(ACCESS_KEY)) return false
+    const exp = tokenStore.getSessionExpiresAt()
+    return exp != null && Date.now() >= exp
   },
   clear() {
     localStorage.removeItem(ACCESS_KEY)
     localStorage.removeItem(REFRESH_KEY)
+    localStorage.removeItem(SESSION_EXP_KEY)
   },
 }
 
@@ -26,6 +57,11 @@ const api = axios.create({
 })
 
 api.interceptors.request.use((config) => {
+  // Quá 24h kể từ khi đăng nhập: xóa token, không gửi kèm nữa và báo AuthContext chuyển về trang đăng nhập
+  if (tokenStore.isSessionExpired()) {
+    tokenStore.clear()
+    window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
+  }
   const token = tokenStore.getAccess()
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config
@@ -39,7 +75,7 @@ async function refreshAccessToken() {
   if (!refreshToken) throw new Error('no refresh token')
   // Dùng axios gốc để không đi qua interceptor này (tránh vòng lặp vô hạn)
   const { data } = await axios.post('/api/auth/refresh', { refreshToken }, { withCredentials: true })
-  tokenStore.set(data.accessToken, data.refreshToken)
+  tokenStore.set(data.accessToken, data.refreshToken, data.sessionExpiresAt)
   return data.accessToken
 }
 
