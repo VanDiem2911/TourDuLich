@@ -10,6 +10,9 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+
 /**
  * Gửi email bất đồng bộ. Lỗi gửi mail chỉ được ghi log, không làm hỏng nghiệp vụ chính
  * (đăng ký, đặt tour...). Khi app.mail.enabled=false thì chỉ ghi log để dev không cần SMTP.
@@ -19,11 +22,18 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class MailService {
 
+    private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy");
+
     private final ObjectProvider<JavaMailSender> mailSender;
     private final AppProperties props;
 
     @Async
     public void send(String to, String subject, String body) {
+        doSend(to, null, subject, body);
+    }
+
+    /** replyTo: địa chỉ nhận khi người đọc bấm "Trả lời" (null = trả lời về địa chỉ gửi). */
+    private void doSend(String to, String replyTo, String subject, String body) {
         if (!props.mail().enabled()) {
             log.info("[MAIL tắt] To={} | Subject={}\n{}", to, subject, body);
             return;
@@ -37,6 +47,9 @@ public class MailService {
             SimpleMailMessage msg = new SimpleMailMessage();
             msg.setFrom(props.mail().from());
             msg.setTo(to);
+            if (replyTo != null && !replyTo.isBlank()) {
+                msg.setReplyTo(replyTo);
+            }
             msg.setSubject(subject);
             msg.setText(body);
             sender.send(msg);
@@ -73,10 +86,23 @@ public class MailService {
                         + "Trân trọng,\nWebsite Tour Du Lịch");
     }
 
-    public void sendNewContactToAdmin(String adminEmail, String fromName, String fromEmail, String subject, String message) {
-        send(adminEmail,
+    /**
+     * Báo Admin có liên hệ mới. Reply-To = email khách nên Admin bấm "Trả lời" trong hộp thư là gửi thẳng cho khách.
+     * Gọi trực tiếp từ bên ngoài nên @Async có hiệu lực: khách không phải chờ SMTP.
+     */
+    @Async
+    public void sendNewContactToAdmin(String adminEmail, String fromName, String fromEmail, String phone,
+                                      String subject, String message) {
+        doSend(adminEmail, fromEmail,
                 "[Liên hệ mới] " + subject,
-                "Có liên hệ mới từ " + fromName + " <" + fromEmail + ">:\n\n" + message);
+                "Có liên hệ mới gửi từ website Tour Du Lịch.\n\n"
+                        + "Họ tên: " + fromName + "\n"
+                        + "Email: " + fromEmail + "\n"
+                        + "Số điện thoại: " + (phone == null ? "(không có)" : phone) + "\n"
+                        + "Thời gian: " + LocalDateTime.now().format(TIME_FORMAT) + "\n"
+                        + "Tiêu đề: " + subject + "\n\n"
+                        + "Nội dung:\n" + message + "\n\n"
+                        + "---\nBấm \"Trả lời\" để phản hồi trực tiếp cho khách, hoặc vào trang Quản trị > Liên hệ.");
     }
 
     public void sendContactReply(String to, String fullName, String subject, String replyContent) {

@@ -46,7 +46,7 @@ public class ContactService {
         c.setMessage(req.message().trim());
         contactRepository.save(c);
 
-        mailService.sendNewContactToAdmin(props.mail().adminEmail(), c.getFullName(), c.getEmail(),
+        mailService.sendNewContactToAdmin(props.mail().adminEmail(), c.getFullName(), c.getEmail(), c.getPhone(),
                 c.getSubject(), c.getMessage());
         return new MessageResponse("Gửi liên hệ thành công, chúng tôi sẽ phản hồi trong thời gian sớm nhất!");
     }
