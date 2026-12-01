@@ -104,11 +104,16 @@ app:
   cors:
     # Nhiều origin cách nhau bằng dấu phẩy, ví dụ CORS_ALLOWED_ORIGINS=https://tourdulich.vercel.app,http://localhost:5173
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  google:
+    # Đăng nhập bằng Google: OAuth Client ID loại "Web application" (Google Cloud Console > APIs & Services > Credentials).
+    # Để trống = ẩn nút "Đăng nhập bằng Google".
+    client-id: ${GOOGLE_CLIENT_ID:}
   jwt:
     # Tối thiểu 32 ký tự. PHẢI đổi qua biến môi trường JWT_SECRET khi triển khai thật.
     secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret-change-me}
     access-expiration-ms: 1800000 # 30 phút
-    refresh-expiration-ms: 604800000 # 7 ngày
+    # Phiên đăng nhập sống tối đa 24 giờ tính từ lúc đăng nhập: làm mới token không kéo dài quá mốc này, hết hạn phải đăng nhập lại
+    refresh-expiration-ms: ${JWT_SESSION_MS:86400000} # 24 giờ
   mail:
     enabled: ${MAIL_ENABLED:false} # false: chỉ ghi log, không gửi mail thật
     from: ${MAIL_FROM:no-reply@tourdulich.local}
