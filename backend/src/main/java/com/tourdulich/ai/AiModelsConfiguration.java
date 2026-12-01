@@ -36,6 +36,9 @@ public class AiModelsConfiguration {
 
     /** Mô hình chat mặc định. Chọn bản lite vì gemini-3.5-flash hay trả 503 "high demand" (đo thực tế: 2/6 lần thành công, lite 6/6). */
     static final String DEFAULT_CHAT_MODEL = "gemini-3.5-flash-lite";
+    private static final String DEFAULT_EMBEDDING_MODEL = "gemini-embedding-001";
+    private static final double DEFAULT_TEMPERATURE = 0.3;
+    private static final int DEFAULT_EMBEDDING_DIMENSIONS = 768;
 
     /** Điều kiện bật: có ít nhất một API key trong cấu hình. */
     static class HasAiKeys implements Condition {
@@ -54,14 +57,13 @@ public class AiModelsConfiguration {
     public ChatModel aiChatModel(Environment env, AiKeyRegistry registry) {
         List<String> keys = AiKeys.load(env);
         List<String> models = chatModels(env);
-        double temperature = env.getProperty("app.ai.temperature", Double.class, 0.3);
+        double temperature = env.getProperty("app.ai.temperature", Double.class, DEFAULT_TEMPERATURE);
         List<ChatModel> delegates = new ArrayList<>();
         List<String> labels = new ArrayList<>();
         for (String model : models) {
             for (String key : keys) {
-                Client client = Client.builder().apiKey(key).httpOptions(noRetry()).build();
                 delegates.add(GoogleGenAiChatModel.builder()
-                        .genAiClient(client)
+                        .genAiClient(newClient(key))
                         .defaultOptions(GoogleGenAiChatOptions.builder().model(model).temperature(temperature).build())
                         .retryTemplate(singleAttempt())
                         .build());
@@ -77,8 +79,9 @@ public class AiModelsConfiguration {
         String raw = env.getProperty("GEMINI_CHAT_MODEL", DEFAULT_CHAT_MODEL);
         List<String> out = new ArrayList<>();
         for (String m : raw.split("[,;]")) {
-            if (!m.isBlank() && !out.contains(m.strip())) {
-                out.add(m.strip());
+            String name = m.strip();
+            if (!name.isEmpty() && !out.contains(name)) {
+                out.add(name);
             }
         }
         return out.isEmpty() ? List.of(DEFAULT_CHAT_MODEL) : out;
@@ -88,13 +91,12 @@ public class AiModelsConfiguration {
     @Primary
     public EmbeddingModel aiEmbeddingModel(Environment env, AiKeyRegistry registry, EmbeddingCacheStore cacheStore) {
         List<String> keys = AiKeys.load(env);
-        String model = env.getProperty("GEMINI_EMBEDDING_MODEL", "gemini-embedding-001");
-        int dims = env.getProperty("app.ai.embedding-dimensions", Integer.class, 768);
+        String model = env.getProperty("GEMINI_EMBEDDING_MODEL", DEFAULT_EMBEDDING_MODEL);
+        int dims = env.getProperty("app.ai.embedding-dimensions", Integer.class, DEFAULT_EMBEDDING_DIMENSIONS);
         List<EmbeddingModel> delegates = new ArrayList<>();
         for (String key : keys) {
-            Client client = Client.builder().apiKey(key).httpOptions(noRetry()).build();
             GoogleGenAiEmbeddingConnectionDetails details = GoogleGenAiEmbeddingConnectionDetails.builder()
-                    .genAiClient(client).build();
+                    .genAiClient(newClient(key)).build();
             delegates.add(new GoogleGenAiTextEmbeddingModel(details,
                     GoogleGenAiTextEmbeddingOptions.builder().model(model).dimensions(dims).build(), singleAttempt()));
         }
@@ -103,6 +105,10 @@ public class AiModelsConfiguration {
         EmbeddingModel failover = new FailoverModels.Embedding(delegates, rotation, dims);
         // Bộ nhớ đệm trong DB (bảng ai_embedding_cache): cùng một nội dung chỉ embed (tốn token) một lần
         return new CachingEmbeddingModel(failover, model + "/" + dims, cacheStore);
+    }
+
+    private static Client newClient(String apiKey) {
+        return Client.builder().apiKey(apiKey).httpOptions(noRetry()).build();
     }
 
     private static HttpOptions noRetry() {
