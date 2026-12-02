@@ -97,11 +97,15 @@ CREATE TABLE IF NOT EXISTS bookings (
     paid_at         DATETIME      NULL,
     payment_note    VARCHAR(500)  NULL,
     cancel_reason   VARCHAR(500)  NULL,
+    idempotency_key VARCHAR(64)   NULL,                           -- khoá chống tạo trùng đơn (frontend gửi qua header Idempotency-Key)
+    payment_expires_at DATETIME   NULL,                           -- hạn thanh toán (giữ chỗ 15 phút); quá hạn chưa trả thì tự hủy
     created_at      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uk_bookings_code (booking_code),
     UNIQUE KEY uk_bookings_payment_code (payment_code),
+    UNIQUE KEY uk_bookings_user_idem (user_id, idempotency_key),
+    KEY idx_bookings_expiry (booking_status, payment_status, payment_expires_at),
     KEY idx_bookings_user_created (user_id, created_at),
     KEY idx_bookings_status (booking_status),
     CONSTRAINT fk_bookings_user FOREIGN KEY (user_id) REFERENCES users (id)
@@ -126,6 +130,25 @@ CREATE TABLE IF NOT EXISTS booking_items (
     KEY idx_items_tour (tour_id),
     CONSTRAINT fk_items_booking FOREIGN KEY (booking_id) REFERENCES bookings (id),
     CONSTRAINT fk_items_tour FOREIGN KEY (tour_id) REFERENCES tours (id)
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------
+-- Giỏ tour (phiếu đặt tạm) của từng tài khoản: phải đăng nhập mới thêm được.
+-- Chỉ lưu tour + số vé; giá và số chỗ luôn đọc lại từ bảng tours. Mỗi tour 1 dòng / người dùng.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS cart_items (
+    id             BIGINT    NOT NULL AUTO_INCREMENT,
+    user_id        BIGINT    NOT NULL,
+    tour_id        BIGINT    NOT NULL,
+    adult_quantity INT       NOT NULL,
+    child_quantity INT       NOT NULL DEFAULT 0,
+    created_at     DATETIME  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at     DATETIME  NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_cart_user_tour (user_id, tour_id),
+    KEY idx_cart_tour (tour_id),
+    CONSTRAINT fk_cart_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_cart_tour FOREIGN KEY (tour_id) REFERENCES tours (id) ON DELETE CASCADE
 ) ENGINE = InnoDB;
 
 -- ---------------------------------------------------------------------
@@ -218,22 +241,9 @@ CREATE TABLE IF NOT EXISTS ai_chat_logs (
     KEY idx_chat_time (created_at)
 ) ENGINE = InnoDB;
 
--- Vector của trợ lý AI (lưu dạng nhị phân; tìm kiếm chạy trong bộ nhớ) và bộ nhớ đệm embedding
-CREATE TABLE IF NOT EXISTS ai_vectors (
-    id         VARCHAR(190) NOT NULL,
-    kind       VARCHAR(20)  NOT NULL,                             -- tour / overview / doc
-    tour_id    BIGINT       NULL,
-    content    MEDIUMTEXT   NOT NULL,
-    metadata   TEXT         NULL,
-    embedding  MEDIUMBLOB   NOT NULL,                             -- float32 big-endian
-    dims       INT          NOT NULL,
-    model      VARCHAR(100) NOT NULL,
-    updated_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    PRIMARY KEY (id),
-    KEY idx_ai_vectors_tour (tour_id),
-    KEY idx_ai_vectors_kind (kind)
-) ENGINE = InnoDB;
-
+-- Vector của trợ lý AI nằm trong bảng vector_store (cột kiểu VECTOR, cần MariaDB 11.7+). Bảng này KHÔNG tạo ở đây:
+-- MariaDBVectorStore của Spring AI tự tạo khi backend khởi động (xem VectorStoreConfiguration).
+-- Bộ nhớ đệm embedding (để khỏi gọi lại API Gemini cho cùng một nội dung):
 CREATE TABLE IF NOT EXISTS ai_embedding_cache (
     hash       CHAR(64)     NOT NULL,                             -- SHA-256(mô hình + nội dung)
     namespace  VARCHAR(100) NOT NULL,

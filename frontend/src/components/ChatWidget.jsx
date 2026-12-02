@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { MessageCircle, RotateCcw, SendHorizontal, Sparkles, X } from 'lucide-react'
+import { Maximize2, MessageCircle, Minimize2, RotateCcw, SendHorizontal, Sparkles, X } from 'lucide-react'
 import { aiApi } from '../api'
 import { getErrorMessage } from '../api/client'
 import { money } from '../utils/format'
@@ -48,7 +48,7 @@ function SourceCards({ sources }) {
       {sources.map((s) => (
         <li key={s.tourId}>
           <Link to={s.url} className="chat-source" data-track="chat-source" data-tour-id={s.tourId}>
-            {s.imageUrl && <img src={s.imageUrl} alt="" loading="lazy" width="64" height="48" />}
+            {s.imageUrl && <img src={s.imageUrl} alt="" loading="lazy" width="76" height="58" />}
             <span className="chat-source__body">
               <span className="chat-source__name">{s.name}</span>
               <span className="chat-source__meta">
@@ -71,6 +71,7 @@ export default function ChatWidget() {
   const currentTourId = Number(pathname.match(/^\/tours\/(\d+)/)?.[1]) || null
 
   const [open, setOpen] = useState(false)
+  const [wide, setWide] = useState(false)
   const [status, setStatus] = useState(null) // null: chưa biết | { enabled, ready }
   const [messages, setMessages] = useState(loadSaved)
   const [input, setInput] = useState('')
@@ -192,21 +193,40 @@ export default function ChatWidget() {
       </button>
 
       {open && (
-        <section id="chat-panel" className="chat-panel" role="dialog" aria-label="Trợ lý TourDuLich" onKeyDown={onPanelKeyDown}>
+        <section id="chat-panel" className={`chat-panel ${wide ? 'chat-panel--wide' : ''}`} role="dialog" aria-label="Trợ lý TourDuLich" onKeyDown={onPanelKeyDown}>
           <header className="chat-head">
             <span className="chat-head__icon" aria-hidden="true">
-              <Sparkles size={18} />
+              <Sparkles size={19} />
+              <span className={`chat-head__dot ${unavailable ? 'chat-head__dot--off' : ''}`} />
             </span>
             <div className="chat-head__title">
               <strong>Trợ lý TourDuLich</strong>
-              <small>Tư vấn tour bằng AI</small>
+              <small>{unavailable ? 'Đang chuẩn bị dữ liệu…' : 'Sẵn sàng tư vấn tour 24/7'}</small>
             </div>
-            <button type="button" className="chat-iconbtn" onClick={reset} aria-label="Bắt đầu cuộc trò chuyện mới" disabled={!messages.length}>
-              <RotateCcw size={18} aria-hidden="true" />
-            </button>
-            <button type="button" className="chat-iconbtn" onClick={close} aria-label="Đóng khung chat">
-              <X size={20} aria-hidden="true" />
-            </button>
+            <div className="chat-head__actions">
+              <button
+                type="button"
+                className="chat-iconbtn chat-iconbtn--expand"
+                onClick={() => setWide((v) => !v)}
+                aria-label={wide ? 'Thu gọn khung chat' : 'Phóng to khung chat'}
+                title={wide ? 'Thu gọn' : 'Phóng to'}
+              >
+                {wide ? <Minimize2 size={17} aria-hidden="true" /> : <Maximize2 size={17} aria-hidden="true" />}
+              </button>
+              <button
+                type="button"
+                className="chat-iconbtn"
+                onClick={reset}
+                aria-label="Bắt đầu cuộc trò chuyện mới"
+                title="Cuộc trò chuyện mới"
+                disabled={!messages.length}
+              >
+                <RotateCcw size={17} aria-hidden="true" />
+              </button>
+              <button type="button" className="chat-iconbtn" onClick={close} aria-label="Đóng khung chat" title="Đóng">
+                <X size={20} aria-hidden="true" />
+              </button>
+            </div>
           </header>
 
           <div className="chat-list" ref={listRef} role="log" aria-live="polite" aria-relevant="additions">
@@ -215,12 +235,15 @@ export default function ChatWidget() {
             </div>
 
             {!messages.length && !unavailable && (
-              <div className="chat-suggest" role="group" aria-label="Câu hỏi gợi ý">
-                {suggestions.map((s) => (
-                  <button key={s} type="button" className="chat-chip" onClick={() => send(s)} disabled={loading}>
-                    {s}
-                  </button>
-                ))}
+              <div className="chat-suggest-wrap">
+                <span className="chat-suggest-label">Gợi ý nhanh</span>
+                <div className="chat-suggest" role="group" aria-label="Câu hỏi gợi ý">
+                  {suggestions.map((s) => (
+                    <button key={s} type="button" className="chat-chip" onClick={() => send(s)} disabled={loading}>
+                      {s}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -270,20 +293,22 @@ export default function ChatWidget() {
             <label htmlFor="chat-input" className="visually-hidden">
               Câu hỏi của bạn
             </label>
-            <textarea
-              id="chat-input"
-              ref={inputRef}
-              rows={1}
-              maxLength={1000}
-              placeholder={unavailable ? 'Trợ lý chưa sẵn sàng' : 'Nhập câu hỏi về tour…'}
-              value={input}
-              disabled={Boolean(unavailable)}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={onInputKeyDown}
-            />
-            <button type="submit" className="chat-send" aria-label="Gửi câu hỏi" disabled={loading || !input.trim() || Boolean(unavailable)}>
-              <SendHorizontal size={20} aria-hidden="true" />
-            </button>
+            <div className="chat-composer">
+              <textarea
+                id="chat-input"
+                ref={inputRef}
+                rows={1}
+                maxLength={1000}
+                placeholder={unavailable ? 'Trợ lý chưa sẵn sàng' : 'Nhập câu hỏi về tour…'}
+                value={input}
+                disabled={Boolean(unavailable)}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={onInputKeyDown}
+              />
+              <button type="submit" className="chat-send" aria-label="Gửi câu hỏi" disabled={loading || !input.trim() || Boolean(unavailable)}>
+                <SendHorizontal size={18} aria-hidden="true" />
+              </button>
+            </div>
           </form>
           <p className="chat-foot">AI có thể sai sót, hãy kiểm tra lại giá và điều kiện ở trang tour. Nội dung chat được lưu để cải thiện chất lượng, vui lòng không nhập thông tin cá nhân.</p>
         </section>

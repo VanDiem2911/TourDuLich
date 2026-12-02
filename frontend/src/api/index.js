@@ -32,12 +32,15 @@ export const cartApi = {
 }
 
 export const bookingApi = {
-  create: (body) => post('/bookings', body),
+  /** idempotencyKey: cùng khoá gửi lại trong 15 phút thì backend trả lại đơn cũ, không tạo đơn trùng. */
+  create: (body, idempotencyKey) =>
+    api
+      .post('/bookings', body, idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : undefined)
+      .then((r) => r.data),
   mine: (params) => get('/bookings/my-bookings', clean(params)),
   detail: (id) => get(`/bookings/my-bookings/${id}`),
   cancel: (id, reason) => put(`/bookings/${id}/cancel`, { reason }),
   paymentInfo: (id) => get(`/bookings/${id}/payment-info`),
-  simulatePay: (bookingId) => post('/payments/simulate', { bookingId }),
 }
 
 export const accountApi = {
@@ -72,7 +75,8 @@ export const adminApi = {
   upload: (file) => {
     const fd = new FormData()
     fd.append('file', file)
-    return api.post('/admin/uploads', fd).then((r) => r.data)
+    // Backend nhận ảnh rồi đẩy lên Cloudinary (hoặc lưu đĩa nếu chưa cấu hình), nên cho phép lâu hơn mặc định 15 giây
+    return api.post('/admin/uploads', fd, { timeout: 60000 }).then((r) => r.data)
   },
 
   bookings: (params) => get('/admin/bookings', clean(params)),

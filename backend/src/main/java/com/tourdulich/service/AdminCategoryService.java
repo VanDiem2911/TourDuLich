@@ -1,5 +1,6 @@
 package com.tourdulich.service;
 
+import com.tourdulich.cache.CatalogChangedEvent;
 import com.tourdulich.dto.admin.AdminCategoryResponse;
 import com.tourdulich.dto.admin.CategoryOption;
 import com.tourdulich.dto.admin.CategoryRequest;
@@ -13,6 +14,7 @@ import com.tourdulich.util.Pages;
 import com.tourdulich.util.Texts;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -31,6 +33,7 @@ public class AdminCategoryService {
 
     private final CategoryRepository categoryRepository;
     private final TourRepository tourRepository;
+    private final ApplicationEventPublisher events;
 
     @Transactional(readOnly = true)
     public PageResponse<AdminCategoryResponse> list(int page, int size, String keyword, CategoryStatus status) {
@@ -72,7 +75,9 @@ public class AdminCategoryService {
         Category c = new Category();
         apply(c, req, name);
         c.setStatus(req.status() == null ? CategoryStatus.ACTIVE : req.status());
-        return toResponse(categoryRepository.save(c), 0);
+        Category saved = categoryRepository.save(c);
+        events.publishEvent(new CatalogChangedEvent()); // danh sách danh mục công khai đổi: xóa cache sau khi commit
+        return toResponse(saved, 0);
     }
 
     @Transactional
@@ -87,6 +92,7 @@ public class AdminCategoryService {
             c.setStatus(req.status());
         }
         categoryRepository.save(c);
+        events.publishEvent(new CatalogChangedEvent());
         long count = 0;
         for (Object[] row : tourRepository.countGroupedByCategoryIds(List.of(id))) {
             count = (Long) row[1];
@@ -101,6 +107,7 @@ public class AdminCategoryService {
             throw ApiException.conflict("Không thể xóa danh mục đang có tour du lịch trực thuộc!");
         }
         categoryRepository.delete(c);
+        events.publishEvent(new CatalogChangedEvent());
     }
 
     private Category find(Long id) {

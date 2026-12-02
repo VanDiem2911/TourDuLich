@@ -2,88 +2,110 @@ package com.tourdulich.service;
 
 import com.tourdulich.dto.cart.CartItemResponse;
 import com.tourdulich.dto.cart.CartResponse;
+import com.tourdulich.entity.CartItem;
 import com.tourdulich.entity.Tour;
 import com.tourdulich.entity.enums.TourStatus;
 import com.tourdulich.exception.ApiException;
+import com.tourdulich.repository.CartItemRepository;
 import com.tourdulich.repository.TourRepository;
+import com.tourdulich.repository.UserRepository;
 import com.tourdulich.util.Money;
-import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Giỏ tour lưu trong HTTP Session (không lưu DB). Session chỉ giữ tourId + số vé;
- * tên, giá, số chỗ luôn đọc lại từ CSDL nên không tin dữ liệu từ client.
+ * Giỏ tour lưu trong CSDL theo tài khoản (bảng cart_items): phải đăng nhập mới thêm được, đăng nhập lại
+ * (kể cả máy khác) vẫn thấy giỏ. Mỗi dòng chỉ giữ tour + số vé; tên, giá, số chỗ luôn đọc lại từ bảng tours
+ * nên không tin dữ liệu từ client.
  */
 @Service
 @RequiredArgsConstructor
 public class CartService {
 
-    static final String SESSION_KEY = "TOUR_CART";
     static final String ERR_OVER_SEATS = "Số lượng vé yêu cầu vượt quá số chỗ còn trống của tour!";
 
-    /** Một dòng trong giỏ (Serializable để Session có thể lưu/khôi phục). */
-    public record CartLine(int adult, int child) implements Serializable {
+    /** Số vé của một tour trong giỏ (dùng khi tạo đơn). */
+    public record CartLine(int adult, int child) {
         public int total() {
             return adult + child;
         }
     }
 
+    private final CartItemRepository cartItemRepository;
     private final TourRepository tourRepository;
+    private final UserRepository userRepository;
 
-    @Transactional(readOnly = true)
-    public CartResponse get(HttpSession session) {
-        return build(session);
+    @Transactional
+    public CartResponse get(Long userId) {
+        return build(userId);
     }
 
-    @Transactional(readOnly = true)
-    public CartResponse add(HttpSession session, Long tourId, int adult, int child) {
+    /** Thêm tour vào giỏ; tour đã có thì cộng dồn số vé. */
+    @Transactional
+    public CartResponse add(Long userId, Long tourId, int adult, int child) {
         Tour tour = requireActiveTour(tourId);
-        Map<Long, CartLine> cart = cart(session);
-        CartLine old = cart.get(tourId);
-        int newAdult = adult + (old == null ? 0 : old.adult());
-        int newChild = child + (old == null ? 0 : old.child());
+        CartItem item = cartItemRepository.findByUserIdAndTourId(userId, tourId).orElse(null);
+        int newAdult = adult + (item == null ? 0 : item.getAdultQuantity());
+        int newChild = child + (item == null ? 0 : item.getChildQuantity());
         checkSeats(tour, newAdult, newChild);
-        cart.put(tourId, new CartLine(newAdult, newChild));
-        save(session, cart);
-        return build(session);
-    }
-
-    @Transactional(readOnly = true)
-    public CartResponse update(HttpSession session, Long tourId, int adult, int child) {
-        Tour tour = requireActiveTour(tourId);
-        Map<Long, CartLine> cart = cart(session);
-        if (!cart.containsKey(tourId)) {
-            throw ApiException.notFound("Tour này không có trong phiếu đặt tạm");
+        if (item == null) {
+            item = new CartItem();
+            item.setUser(userRepository.getReferenceById(userId));
+            item.setTour(tour);
         }
+        item.setAdultQuantity(newAdult);
+        item.setChildQuantity(newChild);
+        cartItemRepository.save(item);
+        return build(userId);
+    }
+
+    /** Đổi số vé của một tour trong giỏ (thay hẳn, không cộng dồn). */
+    @Transactional
+    public CartResponse update(Long userId, Long tourId, int adult, int child) {
+        Tour tour = requireActiveTour(tourId);
+        CartItem item = cartItemRepository.findByUserIdAndTourId(userId, tourId)
+                .orElseThrow(() -> ApiException.notFound("Tour này không có trong giỏ hàng"));
         checkSeats(tour, adult, child);
-        cart.put(tourId, new CartLine(adult, child));
-        save(session, cart);
-        return build(session);
+        item.setAdultQuantity(adult);
+        item.setChildQuantity(child);
+        cartItemRepository.save(item);
+        return build(userId);
     }
 
-    public CartResponse remove(HttpSession session, Long tourId) {
-        Map<Long, CartLine> cart = cart(session);
-        cart.remove(tourId);
-        save(session, cart);
-        return build(session);
+    @Transactional
+    public CartResponse remove(Long userId, Long tourId) {
+        cartItemRepository.deleteOne(userId, tourId);
+        return build(userId);
     }
 
-    public CartResponse clear(HttpSession session) {
-        session.removeAttribute(SESSION_KEY);
+    @Transactional
+    public CartResponse clear(Long userId) {
+        cartItemRepository.deleteAllOfUser(userId);
         return new CartResponse(List.of(), 0, 0);
     }
 
-    /** Bản sao các dòng trong giỏ, dùng khi tạo đơn. */
-    public Map<Long, CartLine> lines(HttpSession session) {
-        return cart(session);
+    /** Bỏ khỏi giỏ các tour vừa được đặt thành đơn (tour khách thêm sau đó vẫn giữ nguyên). */
+    @Transactional
+    public void removeTours(Long userId, java.util.Collection<Long> tourIds) {
+        if (!tourIds.isEmpty()) {
+            cartItemRepository.deleteTours(userId, tourIds);
+        }
+    }
+
+    /** Các dòng trong giỏ (tourId -> số vé), dùng khi tạo đơn. */
+    @Transactional(readOnly = true)
+    public Map<Long, CartLine> lines(Long userId) {
+        Map<Long, CartLine> out = new LinkedHashMap<>();
+        for (CartItem c : cartItemRepository.findByUserIdOrderByCreatedAtAscIdAsc(userId)) {
+            out.put(c.getTour().getId(), new CartLine(c.getAdultQuantity(), c.getChildQuantity()));
+        }
+        return out;
     }
 
     // ------------------------------------------------------------------
@@ -106,55 +128,23 @@ public class CartService {
         }
     }
 
-    @SuppressWarnings("unchecked")
-    private static Map<Long, CartLine> cart(HttpSession session) {
-        Object o = session.getAttribute(SESSION_KEY);
-        if (o instanceof Map<?, ?> m) {
-            return new LinkedHashMap<>((Map<Long, CartLine>) m);
-        }
-        return new LinkedHashMap<>();
-    }
-
-    private static void save(HttpSession session, Map<Long, CartLine> cart) {
-        if (cart.isEmpty()) {
-            session.removeAttribute(SESSION_KEY);
-        } else {
-            session.setAttribute(SESSION_KEY, new LinkedHashMap<>(cart));
-        }
-    }
-
-    /** Dựng giỏ từ DB; tour đã bị xóa/ngừng bán tự bị loại khỏi giỏ. */
-    private CartResponse build(HttpSession session) {
-        Map<Long, CartLine> cart = cart(session);
-        if (cart.isEmpty()) {
-            return new CartResponse(List.of(), 0, 0);
-        }
-        Map<Long, Tour> tours = new LinkedHashMap<>();
-        tourRepository.findAllById(cart.keySet()).forEach(t -> tours.put(t.getId(), t));
-
+    /** Dựng giỏ từ CSDL với giá mới nhất; tour đã ngừng bán tự bị loại khỏi giỏ. */
+    private CartResponse build(Long userId) {
         List<CartItemResponse> items = new ArrayList<>();
         long total = 0;
-        boolean changed = false;
-        var entries = cart.entrySet().iterator();
-        while (entries.hasNext()) {
-            Map.Entry<Long, CartLine> e = entries.next();
-            Tour t = tours.get(e.getKey());
-            if (t == null || t.getStatus() != TourStatus.ACTIVE) {
-                entries.remove();
-                changed = true;
+        for (CartItem c : cartItemRepository.findByUserIdOrderByCreatedAtAscIdAsc(userId)) {
+            Tour t = c.getTour();
+            if (t.getStatus() != TourStatus.ACTIVE) {
+                cartItemRepository.delete(c);
                 continue;
             }
-            CartLine line = e.getValue();
             long adultPrice = Money.vnd(t.effectiveAdultPrice());
             long childPrice = Money.vnd(TourMapper.effectiveChildPrice(t));
-            long subtotal = adultPrice * line.adult() + childPrice * line.child();
+            long subtotal = adultPrice * c.getAdultQuantity() + childPrice * c.getChildQuantity();
             total += subtotal;
             items.add(new CartItemResponse(t.getId(), t.getTourCode(), t.getName(), t.getImageUrl(),
                     t.getDepartureDate(), t.getDuration(), adultPrice, childPrice,
-                    line.adult(), line.child(), subtotal, t.getAvailableSeats()));
-        }
-        if (changed) {
-            save(session, cart);
+                    c.getAdultQuantity(), c.getChildQuantity(), subtotal, t.getAvailableSeats()));
         }
         return new CartResponse(items, items.size(), total);
     }

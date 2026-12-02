@@ -1,5 +1,6 @@
 package com.tourdulich.service;
 
+import com.tourdulich.cache.CacheNames;
 import com.tourdulich.dto.common.PageResponse;
 import com.tourdulich.dto.tour.CategoryResponse;
 import com.tourdulich.dto.tour.DestinationResponse;
@@ -17,6 +18,7 @@ import com.tourdulich.util.Pages;
 import com.tourdulich.util.Texts;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -26,6 +28,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -38,9 +42,15 @@ public class TourService {
 
     public static final String TOUR_NOT_FOUND = "Tour du lịch không tồn tại hoặc đã ngừng mở bán!";
 
+    /** Số tour nổi bật tối đa một lần lấy. */
+    private static final int FEATURED_MAX = 24;
+
     private final TourRepository tourRepository;
     private final CategoryRepository categoryRepository;
 
+    // Các hàm công khai dưới đây được cache Redis (xem com.tourdulich.cache). Dữ liệu đổi thì PublicCacheEvictor xóa cache.
+
+    @Cacheable(cacheNames = CacheNames.CATEGORIES, key = "#region == null ? 'ALL' : #region.name()")
     public List<CategoryResponse> listCategories(TourRegion region) {
         Map<Long, Long> counts = new HashMap<>();
         List<Object[]> rows = region == null
@@ -55,6 +65,15 @@ public class TourService {
                 .toList();
     }
 
+    /**
+     * Chỉ cache khi không tìm theo từ khóa (từ khóa là văn bản tự do nên số khóa cache không giới hạn), và không cache
+     * kết quả rỗng (bộ lọc vô nghĩa, tránh bị lấp đầy Redis bằng các URL ngẫu nhiên).
+     */
+    @Cacheable(cacheNames = CacheNames.TOURS,
+            key = "T(com.tourdulich.service.TourService).searchKey(#page, #size, #categoryId, #destination, #region,"
+                    + " #minPrice, #maxPrice, #departureFrom, #departureTo, #sort)",
+            condition = "#keyword == null || #keyword.isBlank()",
+            unless = "#result.totalElements() == 0")
     public PageResponse<TourSummary> search(int page, int size, String keyword, Long categoryId, String destination,
                                             TourRegion region, BigDecimal minPrice, BigDecimal maxPrice,
                                             LocalDate departureFrom, LocalDate departureTo, String sort) {
@@ -103,9 +122,39 @@ public class TourService {
                 cb.like(cb.lower(root.get("tourCode")), pattern, '\\')));
     }
 
+    /**
+     * Khóa cache của {@link #search}. Chuẩn hóa tham số đúng như search() xử lý (page/size bị chặn biên, sort lạ về "newest",
+     * điểm đến không phân biệt hoa thường) để các URL cho cùng kết quả dùng chung một khóa. Điểm đến là văn bản tự do nên
+     * được mã hóa URL: không cho phép dựng chuỗi khiến hai bộ tham số khác nhau trùng khóa (đầu độc cache).
+     * Phải public vì được gọi từ SpEL của @Cacheable.
+     */
+    public static String searchKey(int page, int size, Long categoryId, String destination, TourRegion region,
+                                   BigDecimal minPrice, BigDecimal maxPrice, LocalDate departureFrom,
+                                   LocalDate departureTo, String sort) {
+        String dest = destination == null || destination.isBlank() ? ""
+                : URLEncoder.encode(destination.trim().toLowerCase(), StandardCharsets.UTF_8);
+        return "p=" + Math.max(page, 1)
+                + "&s=" + Math.min(Math.max(size, 1), Pages.MAX_SIZE)
+                + "&c=" + (categoryId == null ? "" : categoryId)
+                + "&r=" + (region == null ? "" : region.name())
+                + "&d=" + dest
+                + "&min=" + (minPrice == null ? "" : minPrice.stripTrailingZeros().toPlainString())
+                + "&max=" + (maxPrice == null ? "" : maxPrice.stripTrailingZeros().toPlainString())
+                + "&from=" + (departureFrom == null ? "" : departureFrom)
+                + "&to=" + (departureTo == null ? "" : departureTo)
+                + "&o=" + sortName(sort);
+    }
+
+    /** Tên sắp xếp hợp lệ; giá trị lạ hoặc thiếu thì là "newest". */
+    static String sortName(String sort) {
+        return switch (sort == null ? "" : sort) {
+            case "priceAsc", "priceDesc", "departureAsc" -> sort;
+            default -> "newest";
+        };
+    }
+
     private static Sort toSort(String sort) {
-        String s = sort == null ? "newest" : sort;
-        return switch (s) {
+        return switch (sortName(sort)) {
             case "priceAsc" -> Sort.by(Sort.Order.asc("adultPrice"), Sort.Order.desc("id"));
             case "priceDesc" -> Sort.by(Sort.Order.desc("adultPrice"), Sort.Order.desc("id"));
             case "departureAsc" -> Sort.by(Sort.Order.asc("departureDate"), Sort.Order.asc("id"));
@@ -113,12 +162,19 @@ public class TourService {
         };
     }
 
+    /** Số tour nổi bật thực sự được lấy; cũng là khóa cache để limit=0 và limit=1 không tạo hai bản. */
+    public static int featuredLimit(int limit) {
+        return Math.min(Math.max(limit, 1), FEATURED_MAX);
+    }
+
+    @Cacheable(cacheNames = CacheNames.FEATURED, key = "T(com.tourdulich.service.TourService).featuredLimit(#limit)")
     public List<TourSummary> featured(int limit) {
-        int n = Math.min(Math.max(limit, 1), 24);
+        int n = featuredLimit(limit);
         return tourRepository.findFeatured(LocalDateTime.now(), PageRequest.of(0, n)).stream()
                 .map(TourMapper::toSummary).toList();
     }
 
+    @Cacheable(cacheNames = CacheNames.DESTINATIONS, key = "'ALL'")
     public List<DestinationResponse> destinations() {
         Map<String, DestinationAcc> acc = new LinkedHashMap<>();
         for (TourRepository.DestinationImage row : tourRepository.findActiveDestinationImages()) {
@@ -141,6 +197,7 @@ public class TourService {
         String imageUrl;
     }
 
+    @Cacheable(cacheNames = CacheNames.TOUR_DETAIL, key = "#id")
     public TourDetail detail(Long id) {
         Tour tour = tourRepository.findWithCategoryById(id)
                 .filter(t -> t.getStatus() == TourStatus.ACTIVE)

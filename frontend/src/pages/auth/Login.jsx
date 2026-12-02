@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { getErrorMessage } from '../../api/client'
 import { flush, track } from '../../tracking/tracker'
+import GoogleLoginButton from '../../components/GoogleLoginButton'
 
 export default function Login() {
   const { login, isAuthenticated, isAdmin } = useAuth()
@@ -10,6 +11,7 @@ export default function Login() {
   const location = useLocation()
   const from = location.state?.from
   const justRegistered = location.state?.registered
+  const sessionExpired = location.state?.expired
 
   const [form, setForm] = useState({ email: '', password: '' })
   const [error, setError] = useState('')
@@ -55,7 +57,12 @@ export default function Login() {
             Đăng ký tài khoản thành công! Vui lòng đăng nhập.
           </p>
         )}
-        {from && !justRegistered && <p className="field-hint">Vui lòng đăng nhập để tiếp tục.</p>}
+        {sessionExpired && (
+          <p className="alert alert-error" role="status">
+            Phiên đăng nhập đã hết hạn (quá 24 giờ). Vui lòng đăng nhập lại.
+          </p>
+        )}
+        {from && !justRegistered && !sessionExpired && <p className="field-hint">Vui lòng đăng nhập để tiếp tục.</p>}
 
         <form className="form" onSubmit={onSubmit} noValidate>
           {error && (
@@ -97,6 +104,8 @@ export default function Login() {
             {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
           </button>
         </form>
+
+        <GoogleLoginButton redirectTo={from} onError={setError} text="signin_with" />
 
         <p className="auth-switch">
           Chưa có tài khoản? <Link to="/register">Đăng ký ngay</Link>

@@ -41,6 +41,16 @@ public interface BookingRepository extends JpaRepository<Booking, Long>, JpaSpec
     @EntityGraph(attributePaths = "user")
     Optional<Booking> findWithUserByIdAndUserId(Long id, Long userId);
 
+    /** Đơn đã tạo bằng khoá chống trùng này (để trả lại đơn cũ khi khách bấm đặt lại). */
+    @EntityGraph(attributePaths = "user")
+    Optional<Booking> findWithUserByUserIdAndIdempotencyKey(Long userId, String idempotencyKey);
+
+    /** Id các đơn chờ xác nhận, chưa thanh toán và đã quá hạn giữ chỗ (đơn cũ không có hạn thì bỏ qua). */
+    @Query("select b.id from Booking b where b.bookingStatus = :pending and b.paymentStatus = :unpaid "
+            + "and b.paymentExpiresAt is not null and b.paymentExpiresAt < :before")
+    List<Long> findOverdueUnpaidIds(@Param("pending") BookingStatus pending, @Param("unpaid") PaymentStatus unpaid,
+                                    @Param("before") LocalDateTime before);
+
     @Override
     @EntityGraph(attributePaths = "user")
     Page<Booking> findAll(Specification<Booking> spec, Pageable pageable);

@@ -38,6 +38,7 @@ public class RateLimitInterceptor implements HandlerInterceptor {
     private static final List<Rule> RULES = List.of(
             new Rule("POST", "/api/auth/login", 5),
             new Rule("POST", "/api/auth/register", 5),
+            new Rule("POST", "/api/auth/google", 10),
             new Rule("POST", "/api/auth/refresh", 10),
             new Rule("POST", "/api/bookings", 10),
             new Rule("POST", "/api/contacts", 5, Duration.ofHours(1)),

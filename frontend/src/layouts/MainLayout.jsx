@@ -149,7 +149,7 @@ export default function MainLayout() {
             <Link
               to="/cart"
               className="btn btn-ghost btn-icon cart-link"
-              aria-label={`Phiếu đặt tour tạm${count ? `, ${count} tour` : ''}`}
+              aria-label={`Giỏ hàng${count ? `, ${count} tour` : ''}`}
             >
               <ShoppingBag size={22} aria-hidden="true" />
               {count > 0 && <span className="cart-count">{count}</span>}
@@ -211,7 +211,7 @@ export default function MainLayout() {
             <div>
               <h3>Tài khoản</h3>
               <ul>
-                <li><Link to="/cart">Phiếu đặt tạm</Link></li>
+                <li><Link to="/cart">Giỏ hàng</Link></li>
                 <li><Link to="/my-bookings">Đơn đặt tour</Link></li>
                 <li><Link to="/contact">Liên hệ tư vấn</Link></li>
               </ul>

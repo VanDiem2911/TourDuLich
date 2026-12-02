@@ -13,7 +13,7 @@ const RANGES = [
 
 const FUNNEL = [
   { k: 'view_tour', t: 'Xem chi tiết tour' },
-  { k: 'add_to_cart', t: 'Thêm vào phiếu đặt tạm' },
+  { k: 'add_to_cart', t: 'Thêm vào giỏ hàng' },
   { k: 'begin_checkout', t: 'Vào trang đặt tour' },
   { k: 'booking_created', t: 'Đặt tour thành công' },
 ]
@@ -24,8 +24,8 @@ const TYPE_LABEL = {
   click: 'Bấm nút / liên kết',
   view_tour: 'Xem chi tiết tour',
   search: 'Tìm kiếm',
-  add_to_cart: 'Thêm vào phiếu đặt tạm',
-  remove_from_cart: 'Xóa khỏi phiếu đặt tạm',
+  add_to_cart: 'Thêm vào giỏ hàng',
+  remove_from_cart: 'Xóa khỏi giỏ hàng',
   begin_checkout: 'Vào trang đặt tour',
   booking_created: 'Đặt tour thành công',
   login: 'Đăng nhập',

@@ -1,8 +1,10 @@
 server:
-  port: 8088
+  port: ${PORT:8080} # Render (và các PaaS khác) truyền cổng qua biến PORT
+  # Đứng sau reverse proxy HTTPS của nền tảng: tin các header X-Forwarded-* để biết request gốc là https
+  forward-headers-strategy: framework
   servlet:
     session:
-      timeout: 30m # HTTP Session dùng cho giỏ tour (Session Cart)
+      timeout: 30m # Ứng dụng không dùng HTTP Session (JWT, giỏ tour lưu CSDL); giữ cấu hình mặc định
       cookie:
         http-only: true
         same-site: lax
@@ -21,7 +23,8 @@ spring:
     # Xác thực hoàn toàn bằng JWT + bảng users, không dùng user in-memory (mật khẩu tạm) của Spring Boot
     exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
   datasource:
-    url: jdbc:mariadb://localhost:3333/tourdulich
+    # Triển khai thật: đặt DB_URL, ví dụ jdbc:mariadb://host:3306/tourdulich (thêm ?sslMode=trust nếu nhà cung cấp bắt TLS)
+    url: ${DB_URL:jdbc:mariadb://localhost:3306/tourdulich}
     username: ${DB_USERNAME:root}
     password: ${DB_PASSWORD:sapassword}
   jpa:
@@ -37,6 +40,16 @@ spring:
     multipart:
       max-file-size: 5MB
       max-request-size: 6MB
+  data:
+    redis:
+      # Cache Redis cho dữ liệu công khai (danh mục, tour, trang chủ) bật khi đặt biến môi trường REDIS_URL, ví dụ
+      # redis://localhost:6379 hoặc rediss://:matkhau@host:6379 (rediss = có TLS). Không đặt/để trống = không dùng cache,
+      # mọi request đọc thẳng CSDL. (REDIS_URL được nạp ở config/RedisUrlEnvironmentPostProcessor, không khai báo url ở đây.)
+      # Redis chậm/chết thì bỏ qua cache sau tối đa chừng này, không để trang bị treo
+      timeout: 500ms
+      connect-timeout: 1s
+      repositories:
+        enabled: false # chỉ dùng Redis làm cache, tránh Spring Data quét repository JPA thêm một lần
   jackson:
     time-zone: Asia/Ho_Chi_Minh
     default-property-inclusion: non_null
@@ -60,7 +73,7 @@ spring:
       genai:
         chat:
           options:
-            model: ${GEMINI_CHAT_MODEL:gemini-2.5-flash}
+            model: ${GEMINI_CHAT_MODEL:gemini-3.5-flash-lite}
             temperature: 0.3
         embedding:
           # Giá trị giữ chỗ: auto-config embedding luôn tạo bean kết nối và đòi có key; khi AI tắt bean này không bao giờ gọi mạng.
@@ -70,22 +83,39 @@ spring:
               model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
               dimensions: 768
 
+# Tai lieu API: Swagger UI tai /swagger-ui.html, dac ta OpenAPI tai /v3/api-docs. Dat SWAGGER_ENABLED=false de tat khi trien khai that.
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: method
+    display-request-duration: true
+    persist-authorization: true
+  default-produces-media-type: application/json
+
 app:
   ai:
     knowledge-dir: ${AI_KNOWLEDGE_DIR:./ai-knowledge}
-    store-path: ${AI_STORE_PATH:./data/ai/vector-store.json}
     top-k: 10
     similarity-threshold: 0.4
     max-history: 8
     max-message-chars: 1000
   cors:
-    allowed-origins:
-      - http://localhost:5173
+    # Nhiều origin cách nhau bằng dấu phẩy, ví dụ CORS_ALLOWED_ORIGINS=https://tourdulich.vercel.app,http://localhost:5173
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  google:
+    # Đăng nhập bằng Google: OAuth Client ID loại "Web application" (Google Cloud Console > APIs & Services > Credentials).
+    # Để trống = ẩn nút "Đăng nhập bằng Google".
+    client-id: ${GOOGLE_CLIENT_ID:}
   jwt:
     # Tối thiểu 32 ký tự. PHẢI đổi qua biến môi trường JWT_SECRET khi triển khai thật.
     secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret-change-me}
     access-expiration-ms: 1800000 # 30 phút
-    refresh-expiration-ms: 604800000 # 7 ngày
+    # Phiên đăng nhập sống tối đa 24 giờ tính từ lúc đăng nhập: làm mới token không kéo dài quá mốc này, hết hạn phải đăng nhập lại
+    refresh-expiration-ms: ${JWT_SESSION_MS:86400000} # 24 giờ
   mail:
     enabled: ${MAIL_ENABLED:false} # false: chỉ ghi log, không gửi mail thật
     from: ${MAIL_FROM:no-reply@tourdulich.local}
@@ -107,9 +137,15 @@ app:
     account-name: ${PAYMENT_ACCOUNT_NAME:CONG TY DU LICH NHOM 22}
     webhook-key: ${PAYMENT_WEBHOOK_KEY:dev-webhook-key-change-me}
     # Cho phép nút "thanh toán giả lập" để demo. PHẢI đặt false khi triển khai thật.
-    simulate-enabled: ${PAYMENT_SIMULATE_ENABLED:true}
+    simulate-enabled: ${PAYMENT_SIMULATE_ENABLED:false} # đã bỏ nút giả lập trên giao diện; API /api/payments/simulate tắt mặc định
   upload:
     dir: ${UPLOAD_DIR:./uploads}
+    # Ảnh tour do Admin tải lên: đủ 2 biến CLOUDINARY_CLOUD_NAME và CLOUDINARY_UPLOAD_PRESET thì lưu trên Cloudinary (nên dùng
+    # khi triển khai thật vì đĩa của Render mất khi deploy lại), không thì lưu vào thư mục UPLOAD_DIR.
+    # Preset phải ở chế độ "Unsigned" (Cloudinary > Settings > Upload > Upload presets).
+    cloudinary:
+      cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+      upload-preset: ${CLOUDINARY_UPLOAD_PRESET:}
 
 logging:
   level:

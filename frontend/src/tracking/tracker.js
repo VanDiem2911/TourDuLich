@@ -4,7 +4,7 @@
  * Cơ chế:
  *  1. Định danh ẩn danh: anonymousId (localStorage, sống lâu) + sessionId (đổi sau 30 phút không hoạt động).
  *     Khi khách đăng nhập, backend gắn user_id nhờ JWT gửi kèm (không đưa userId vào sự kiện từ phía client).
- *  2. Sự kiện: page_view / page_leave (thời gian + độ cuộn), click (ủy quyền ở document), và các sự kiện nghiệp vụ
+ *  2. Sự kiện: page_view / page_leave (thời gian tab hiển thị + độ cuộn; đổi tab hay khóa màn hình không tính là rời trang), click (ủy quyền ở document), và các sự kiện nghiệp vụ
  *     gọi tường minh: view_tour, search, add_to_cart, begin_checkout, booking_created, chat_*...
  *  3. Gom lô: đưa vào hàng đợi, gửi mỗi 5 giây hoặc khi đủ 20 sự kiện; khi đóng/ẩn tab dùng sendBeacon.
  *  4. Quyền riêng tư: chỉ chạy khi khách đồng ý (td_consent=granted); tôn trọng Do Not Track / Global Privacy Control;
@@ -171,9 +171,31 @@ export function recentTours() {
 /* ------------------------------ Tự động: click, cuộn, rời trang ------------------------------ */
 
 let started = false
-let pageEnteredAt = Date.now()
-let maxScroll = 0
 let currentPath = ''
+let maxScroll = 0
+// Đồng hồ thời gian xem trang: chỉ cộng dồn lúc tab đang hiển thị (tab ẩn / khóa màn hình thì tạm dừng).
+let visibleSince = 0 // mốc bắt đầu đoạn đang hiển thị; 0 = đang ẩn
+let activeMs = 0 // tổng thời gian đã hiển thị trên trang hiện tại
+
+const isVisible = () => document.visibilityState !== 'hidden'
+
+function pauseClock() {
+  if (visibleSince) {
+    activeMs += Date.now() - visibleSince
+    visibleSince = 0
+  }
+}
+
+function resumeClock() {
+  if (!visibleSince) visibleSince = Date.now()
+}
+
+/** Bắt đầu đo một trang mới (hoặc đo lại sau khi khôi phục từ bfcache). */
+function resetPageClock() {
+  activeMs = 0
+  maxScroll = 0
+  visibleSince = isVisible() ? Date.now() : 0
+}
 
 function onClick(e) {
   const el = e.target instanceof Element ? e.target.closest('[data-track], a, button, [role="button"]') : null
@@ -199,13 +221,14 @@ function onScroll() {
   if (total > 0) maxScroll = Math.max(maxScroll, Math.min(100, Math.round((h.scrollTop / total) * 100)))
 }
 
+/** Rời trang thật sự (đổi route hoặc đóng trang): phát page_leave với thời gian tab đã hiển thị. */
 function leavePage() {
-  const seconds = Math.round((Date.now() - pageEnteredAt) / 1000)
+  pauseClock()
+  const seconds = Math.round(activeMs / 1000)
   if (seconds >= 1 && currentPath) {
     track('page_leave', { page: currentPath, props: { seconds: Math.min(seconds, 3600), scroll: maxScroll } })
   }
-  pageEnteredAt = Date.now()
-  maxScroll = 0
+  resetPageClock()
 }
 
 function start() {
@@ -213,13 +236,24 @@ function start() {
   started = true
   document.addEventListener('click', onClick, { capture: true, passive: true })
   window.addEventListener('scroll', onScroll, { passive: true })
+  // Tab ẩn (đổi tab, thu nhỏ, bị cửa sổ khác che, khóa màn hình) KHÔNG phải rời trang: chỉ dừng đồng hồ và gửi nốt hàng đợi.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
-      leavePage()
+      pauseClock()
       flush(true)
+    } else {
+      resumeClock()
     }
   })
-  window.addEventListener('pagehide', () => flush(true))
+  // Đóng tab / chuyển sang trang khác hẳn: lúc này mới là rời trang.
+  window.addEventListener('pagehide', () => {
+    leavePage()
+    flush(true)
+  })
+  // Quay lại từ bộ nhớ đệm back/forward (bfcache): đo lại từ đầu để không cộng thời gian lúc trang bị đóng băng.
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) resetPageClock()
+  })
 }
 
 /** Gắn một lần ở layout khách: theo dõi chuyển trang (SPA không tải lại trang nên phải tự bắt). */
@@ -229,8 +263,7 @@ export function usePageTracking() {
   useEffect(() => {
     if (state !== 'granted') return undefined
     start()
-    pageEnteredAt = Date.now()
-    maxScroll = 0
+    resetPageClock()
     currentPath = pathname
     let referrer
     try {

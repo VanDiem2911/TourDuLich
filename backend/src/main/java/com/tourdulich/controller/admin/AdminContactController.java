@@ -8,11 +8,13 @@ import com.tourdulich.entity.enums.ContactStatus;
 import com.tourdulich.security.UserPrincipal;
 import com.tourdulich.service.AdminContactService;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+@Tag(name = "Admin - Liên hệ", description = "Xem và phản hồi liên hệ của khách (ROLE_ADMIN)")
 @RestController
 @RequestMapping("/api/admin/contacts")
 @RequiredArgsConstructor

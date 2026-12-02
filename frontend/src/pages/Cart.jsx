@@ -59,6 +59,7 @@ export default function Cart() {
     }
   }
 
+  //Đặt tour thì bắt buộc phải dăng nhập, chưa đăng nhập thì chuyển sang trang đăng nhập rồi quay lại
   const goCheckout = () => {
     if (!isAuthenticated) navigate('/login', { state: { from: '/checkout' } })
     else navigate('/checkout')
@@ -76,7 +77,7 @@ export default function Cart() {
     return (
       <div className="container page">
         <div className="empty">
-          <h3>Phiếu đặt tour đang trống</h3>
+          <h3>Giỏ hàng đang trống</h3>
           <p>Chọn một hành trình để bắt đầu, tour được lưu tạm ở đây cho đến khi bạn xác nhận đặt.</p>
           <Link to="/tours" className="btn btn-primary">
             Khám phá tour
@@ -133,7 +134,7 @@ export default function Cart() {
           })}
           <p style={{ marginTop: 'var(--s4)' }}>
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirm({ type: 'all' })}>
-              Xóa toàn bộ phiếu
+              Xóa toàn bộ giỏ hàng
             </button>
           </p>
         </div>
@@ -160,8 +161,8 @@ export default function Cart() {
       <ConfirmDialog
         open={Boolean(confirm)}
         danger
-        title={confirm?.type === 'all' ? 'Xóa toàn bộ phiếu' : 'Bỏ tour khỏi phiếu'}
-        message={confirm?.type === 'all' ? 'Tất cả tour trong phiếu đặt tạm sẽ bị xóa.' : `Bỏ “${confirm?.item?.name}” khỏi phiếu đặt tạm?`}
+        title={confirm?.type === 'all' ? 'Xóa toàn bộ giỏ hàng' : 'Bỏ tour khỏi giỏ hàng'}
+        message={confirm?.type === 'all' ? 'Tất cả tour trong giỏ hàng sẽ bị xóa.' : `Bỏ “${confirm?.item?.name}” khỏi giỏ hàng?`}
         confirmLabel="Xóa"
         onConfirm={doConfirm}
         onCancel={() => setConfirm(null)}

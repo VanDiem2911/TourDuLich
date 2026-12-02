@@ -4,12 +4,16 @@ import com.tourdulich.dto.auth.*;
 import com.tourdulich.security.UserPrincipal;
 import com.tourdulich.service.AuthService;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
+@Tag(name = "Xác thực & tài khoản", description = "Đăng ký, đăng nhập, làm mới token, hồ sơ cá nhân, đổi mật khẩu")
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
@@ -27,14 +31,25 @@ public class AuthController {
         return authService.login(req);
     }
 
+    @PostMapping("/google")
+    public AuthResponse loginWithGoogle(@Valid @RequestBody GoogleLoginRequest req) {
+        return authService.loginWithGoogle(req);
+    }
+
+    @GetMapping("/google/config")
+    public Map<String, Object> googleConfig() {
+        return authService.googleConfig();
+    }
+
     @PostMapping("/refresh")
     public AuthResponse refresh(@Valid @RequestBody RefreshRequest req) {
         return authService.refresh(req);
     }
 
     /**
-     * JWT là stateless nên server không giữ phiên để hủy; client xóa token. Endpoint vẫn có để
-     * client gọi thống nhất theo đặc tả, và là điểm mở rộng nếu sau này thêm danh sách thu hồi token.
+     * JWT là stateless nên server không giữ phiên để hủy; client xóa token. Giỏ tour lưu trong CSDL theo tài khoản
+     * nên đăng xuất không xóa giỏ (đăng nhập lại vẫn còn), và người dùng khác trên cùng máy không thấy giỏ đó.
+     * Endpoint vẫn có để client gọi thống nhất theo đặc tả, và là điểm mở rộng nếu sau này thêm danh sách thu hồi token.
      */
     @PostMapping("/logout")
     public ResponseEntity<Void> logout() {

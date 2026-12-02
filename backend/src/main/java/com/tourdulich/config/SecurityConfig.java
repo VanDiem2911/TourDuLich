@@ -44,8 +44,8 @@ public class SecurityConfig {
                 // API stateless dùng Bearer token nên không cần CSRF
                 .csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
-                // Xác thực bằng JWT (stateless). Chỉ tạo HTTP Session khi cần, cho Session Cart (/api/cart).
-                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+                // Xác thực bằng JWT, không dùng HTTP Session (giỏ tour lưu trong CSDL theo tài khoản)
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // Không lưu SecurityContext vào HTTP Session: danh tính chỉ lấy từ JWT của từng request
                 // (nếu không, đổi tài khoản trên cùng trình duyệt sẽ bị giữ danh tính cũ trong JSESSIONID)
                 .securityContext(sc -> sc.securityContextRepository(new RequestAttributeSecurityContextRepository()))
@@ -55,14 +55,15 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/error", "/api/health").permitAll()
+                        // Tài liệu API (Swagger UI + OpenAPI): công khai để giảng viên và bên tích hợp xem được
+                        .requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**").permitAll()
 
                         // Auth: me bắt buộc đăng nhập, còn lại công khai (logout phải chạy được cả khi token hết hạn)
                         .requestMatchers("/api/auth/me", "/api/auth/password").authenticated()
                         .requestMatchers("/api/auth/**").permitAll()
 
-                        // Public: xem tour, danh mục, ảnh upload, giỏ tour (Session), gửi liên hệ
+                        // Public: xem tour, danh mục, ảnh upload, gửi liên hệ
                         .requestMatchers(HttpMethod.GET, "/api/tours/**", "/api/categories/**", "/uploads/**").permitAll()
-                        .requestMatchers("/api/cart/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/contacts").permitAll()
                         // Trợ lý AI và ghi nhận hành vi người dùng: công khai (có giới hạn tốc độ theo IP)
                         .requestMatchers(HttpMethod.GET, "/api/ai/status").permitAll()
@@ -73,8 +74,8 @@ public class SecurityConfig {
                         // Admin
                         .requestMatchers("/api/admin/**").hasAuthority("ROLE_ADMIN")
 
-                        // Đặt tour, lịch sử đơn, hủy đơn: Customer hoặc Admin đã đăng nhập
-                        .requestMatchers("/api/bookings/**", "/api/payments/**")
+                        // Giỏ tour, đặt tour, lịch sử đơn, hủy đơn: Customer hoặc Admin đã đăng nhập
+                        .requestMatchers("/api/cart/**", "/api/bookings/**", "/api/payments/**")
                         .hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN")
 
                         .anyRequest().authenticated())
@@ -97,7 +98,7 @@ public class SecurityConfig {
         cfg.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         cfg.setAllowedHeaders(List.of("*"));
         cfg.setExposedHeaders(List.of("Retry-After"));
-        cfg.setAllowCredentials(true); // cần cho cookie JSESSIONID của Session Cart
+        cfg.setAllowCredentials(true); // frontend gửi withCredentials; giữ để không vỡ request khi chạy khác origin
         cfg.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", cfg);

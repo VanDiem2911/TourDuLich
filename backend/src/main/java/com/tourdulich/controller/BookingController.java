@@ -7,8 +7,8 @@ import com.tourdulich.security.UserPrincipal;
 import com.tourdulich.service.BookingService;
 import com.tourdulich.service.CartService;
 import com.tourdulich.service.PaymentService;
-import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,6 +16,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 /** Đặt tour, đơn của tôi, hủy đơn, thông tin thanh toán (Customer hoặc Admin đã đăng nhập). */
+@Tag(name = "Đặt tour", description = "Tạo đơn từ giỏ, xem đơn của tôi, hủy đơn, thông tin thanh toán QR")
 @RestController
 @RequestMapping("/api/bookings")
 @RequiredArgsConstructor
@@ -28,9 +29,11 @@ public class BookingController {
     @PostMapping
     public ResponseEntity<BookingDetail> create(@AuthenticationPrincipal UserPrincipal principal,
                                                 @Valid @RequestBody CreateBookingRequest req,
-                                                HttpSession session) {
-        BookingDetail detail = bookingService.create(principal.id(), cartService.lines(session), req);
-        cartService.clear(session); // chỉ chạy khi transaction đã commit thành công
+                                                @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
+        // Cùng Idempotency-Key trong 15 phút thì trả lại đơn cũ, không tạo đơn trùng
+        BookingDetail detail = bookingService.create(principal.id(), cartService.lines(principal.id()), req, idempotencyKey);
+        // Chỉ chạy khi tạo đơn thành công: bỏ khỏi giỏ (CSDL) đúng các tour vừa đặt
+        cartService.removeTours(principal.id(), detail.items().stream().map(BookingItemResponse::tourId).toList());
         return ResponseEntity.status(HttpStatus.CREATED).body(detail);
     }
 

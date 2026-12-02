@@ -37,13 +37,28 @@ public record AppProperties(Cors cors, Jwt jwt, Mail mail, Seed seed, Payment pa
 
     /**
      * Trợ lý AI (RAG). knowledgeDir: thư mục tài liệu bổ sung ngoài classpath (mỗi file .md/.txt là một tài liệu).
-     * storePath: file lưu vector (SimpleVectorStore). topK/similarityThreshold: số đoạn lấy ra và ngưỡng giống nhau tối thiểu.
+     * topK/similarityThreshold: số đoạn lấy ra và ngưỡng giống nhau tối thiểu.
      * maxHistory: số tin nhắn gần nhất được gửi kèm; maxMessageChars: độ dài tối đa mỗi tin.
      */
-    public record Ai(String knowledgeDir, String storePath, int topK, double similarityThreshold, int maxHistory,
-                     int maxMessageChars) {
+    public record Ai(String knowledgeDir, int topK, double similarityThreshold, int maxHistory, int maxMessageChars) {
     }
 
-    public record Upload(String dir) {
+    /**
+     * Ảnh upload của Admin. Có đủ cloudName và uploadPreset thì ảnh được tải lên Cloudinary (qua backend); chưa cấu hình thì
+     * lưu vào thư mục {@code dir} và phục vụ tại /uploads/**.
+     */
+    public record Upload(String dir, Cloudinary cloudinary) {
+
+        public boolean cloudinaryConfigured() {
+            return cloudinary != null && has(cloudinary.cloudName()) && has(cloudinary.uploadPreset());
+        }
+
+        private static boolean has(String s) {
+            return s != null && !s.isBlank();
+        }
+    }
+
+    /** uploadPreset: tên preset ở chế độ Unsigned (Cloudinary > Settings > Upload), quyết định thư mục và quy tắc ảnh. */
+    public record Cloudinary(String cloudName, String uploadPreset) {
     }
 }

@@ -77,7 +77,23 @@ public class PaymentService {
                 + "&accountName=" + encode(p.accountName());
         return new PaymentInfo(b.getId(), b.getBookingCode(), amount, b.getPaymentCode(),
                 p.bankName(), p.accountNumber(), p.accountName(), content, qr,
-                b.getPaymentStatus(), b.getBookingStatus(), b.getPaidAt(), p.simulateEnabled());
+                b.getPaymentStatus(), b.getBookingStatus(), b.getPaidAt(), p.simulateEnabled(),
+                b.getPaymentExpiresAt(), secondsLeft(b));
+    }
+
+    /** Số giây còn lại để thanh toán; -1 nếu đơn không còn chờ thanh toán hoặc là đơn cũ không có hạn. */
+    private static long secondsLeft(Booking b) {
+        if (b.getPaymentExpiresAt() == null || b.getPaymentStatus() != PaymentStatus.UNPAID
+                || b.getBookingStatus() == BookingStatus.CANCELLED) {
+            return -1;
+        }
+        return Math.max(0, java.time.Duration.between(LocalDateTime.now(VN), b.getPaymentExpiresAt()).getSeconds());
+    }
+
+    /** Đơn chưa trả tiền đã qua hạn giữ chỗ (đang chờ hệ thống tự hủy). */
+    private static boolean isExpired(Booking b) {
+        return b.getPaymentExpiresAt() != null && b.getPaymentStatus() == PaymentStatus.UNPAID
+                && LocalDateTime.now(VN).isAfter(b.getPaymentExpiresAt());
     }
 
     private static String encode(String s) {
@@ -99,6 +115,9 @@ public class PaymentService {
         }
         if (b.getPaymentStatus() == PaymentStatus.PAID) {
             throw ApiException.conflict("Đơn đặt tour này đã được thanh toán!");
+        }
+        if (isExpired(b)) {
+            throw ApiException.conflict("Đơn đặt tour đã quá hạn thanh toán 15 phút, vui lòng đặt lại!");
         }
         PaymentTransaction tx = new PaymentTransaction();
         tx.setTransactionRef("SIM-" + UUID.randomUUID().toString().replace("-", "").substring(0, 16).toUpperCase());
@@ -144,6 +163,11 @@ public class PaymentService {
         }
         if (payload.id().length() > 100) {
             throw ApiException.badRequest("Mã giao dịch quá dài");
+        }
+        if ("out".equalsIgnoreCase(payload.transferType())) {
+            // Tiền chuyển ra khỏi tài khoản (transferAmount vẫn dương) không bao giờ là thanh toán của khách
+            log.info("Webhook {}: bỏ qua giao dịch tiền ra", payload.id());
+            return new WebhookResult(true, "IGNORED_OUTGOING");
         }
         if (transactionRepository.existsByTransactionRef(payload.id())) {
             return new WebhookResult(true, "DUPLICATE");
