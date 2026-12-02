@@ -40,6 +40,9 @@ public interface TourRepository extends JpaRepository<Tour, Long>, JpaSpecificat
     @Query("select t from Tour t join fetch t.category where t.id = :id")
     Optional<Tour> findWithCategoryById(@Param("id") Long id);
 
+    @Query("select t from Tour t join fetch t.category where t.id in :ids and t.status = :status")
+    List<Tour> findWithCategoryByIdsAndStatus(@Param("ids") Collection<Long> ids, @Param("status") TourStatus status);
+
     /** Khóa ghi các dòng tour (theo thứ tự id để tránh deadlock) khi đặt/hủy tour. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select t from Tour t where t.id in :ids order by t.id")

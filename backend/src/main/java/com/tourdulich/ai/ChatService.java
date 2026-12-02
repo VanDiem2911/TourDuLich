@@ -27,6 +27,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -257,10 +258,24 @@ public class ChatService {
             ids.add(req.currentTourId());
         }
         ids.addAll(safeViewed(req.viewedTourIds()));
+        return findActiveToursInOrder(ids);
+    }
+
+    private Map<Long, Tour> findActiveToursInOrder(Set<Long> ids) {
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, Tour> found = new HashMap<>();
+        for (Tour tour : tourRepository.findWithCategoryByIdsAndStatus(ids, TourStatus.ACTIVE)) {
+            found.put(tour.getId(), tour);
+        }
+        // Truy vấn IN không đảm bảo thứ tự của các ID đầu vào.
         Map<Long, Tour> out = new LinkedHashMap<>();
         for (Long id : ids) {
-            tourRepository.findWithCategoryById(id).filter(t -> t.getStatus() == TourStatus.ACTIVE)
-                    .ifPresent(t -> out.put(id, t));
+            Tour tour = found.get(id);
+            if (tour != null) {
+                out.put(id, tour);
+            }
         }
         return out;
     }
@@ -307,11 +322,10 @@ public class ChatService {
             }
         }
         List<Source> out = new ArrayList<>();
-        for (Long id : ids) {
-            tourRepository.findWithCategoryById(id).filter(t -> t.getStatus() == TourStatus.ACTIVE).ifPresent(t ->
-                    out.add(new Source(t.getId(), t.getName(), t.getImageUrl(),
-                            Money.vnd(t.effectiveAdultPrice()), t.hasPromo() ? Money.vnd(t.getAdultPrice()) : 0L,
-                            t.getDestination(), t.getDuration(), "/tours/" + t.getId())));
+        for (Tour t : findActiveToursInOrder(ids).values()) {
+            out.add(new Source(t.getId(), t.getName(), t.getImageUrl(),
+                    Money.vnd(t.effectiveAdultPrice()), t.hasPromo() ? Money.vnd(t.getAdultPrice()) : 0L,
+                    t.getDestination(), t.getDuration(), "/tours/" + t.getId()));
         }
         return out;
     }

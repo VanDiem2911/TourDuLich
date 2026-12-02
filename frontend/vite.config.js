@@ -1,9 +1,9 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-const API = process.env.API_PROXY || 'http://localhost:8080'
+const API = process.env.API_PROXY || 'http://localhost:8088'
 
-// Dev server proxy /api -> Spring Boot (mặc định 8080, đổi bằng biến môi trường API_PROXY): cùng origin nên cookie JSESSIONID (Session Cart) hoạt động
+// Dev server proxy /api -> Spring Boot (mặc định 8088, đổi bằng biến môi trường API_PROXY): cùng origin nên cookie JSESSIONID (Session Cart) hoạt động
 // mà không vướng CORS.
 export default defineConfig({
   plugins: [react()],

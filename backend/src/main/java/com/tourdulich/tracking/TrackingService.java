@@ -80,10 +80,13 @@ public class TrackingService {
         Timestamp from = Timestamp.valueOf(LocalDateTime.now(VN).minusDays(d));
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("days", d);
-        out.put("visitors", jdbc.queryForObject(
-                "SELECT COUNT(DISTINCT anonymous_id) FROM user_events WHERE occurred_at >= ?", Long.class, from));
-        out.put("sessions", jdbc.queryForObject(
-                "SELECT COUNT(DISTINCT session_id) FROM user_events WHERE occurred_at >= ?", Long.class, from));
+        jdbc.query("""
+                SELECT COUNT(DISTINCT anonymous_id) AS visitors, COUNT(DISTINCT session_id) AS sessions
+                FROM user_events WHERE occurred_at >= ?
+                """, rs -> {
+            out.put("visitors", rs.getLong("visitors"));
+            out.put("sessions", rs.getLong("sessions"));
+        }, from);
 
         Map<String, Long> byType = new LinkedHashMap<>();
         jdbc.query("SELECT event_type, COUNT(*) n FROM user_events WHERE occurred_at >= ? GROUP BY event_type ORDER BY n DESC",
@@ -94,10 +97,20 @@ public class TrackingService {
 
         // Phễu: số phiên (session) đi tới từng bước
         Map<String, Long> funnel = new LinkedHashMap<>();
-        for (String step : List.of("view_tour", "add_to_cart", "begin_checkout", "booking_created")) {
-            funnel.put(step, jdbc.queryForObject("SELECT COUNT(DISTINCT session_id) FROM user_events "
-                    + "WHERE event_type = ? AND occurred_at >= ?", Long.class, step, from));
-        }
+        jdbc.query("""
+                SELECT COUNT(DISTINCT CASE WHEN event_type = 'view_tour' THEN session_id END) AS view_tour,
+                       COUNT(DISTINCT CASE WHEN event_type = 'add_to_cart' THEN session_id END) AS add_to_cart,
+                       COUNT(DISTINCT CASE WHEN event_type = 'begin_checkout' THEN session_id END) AS begin_checkout,
+                       COUNT(DISTINCT CASE WHEN event_type = 'booking_created' THEN session_id END) AS booking_created
+                FROM user_events
+                WHERE occurred_at >= ?
+                  AND event_type IN ('view_tour', 'add_to_cart', 'begin_checkout', 'booking_created')
+                """, rs -> {
+            funnel.put("view_tour", rs.getLong("view_tour"));
+            funnel.put("add_to_cart", rs.getLong("add_to_cart"));
+            funnel.put("begin_checkout", rs.getLong("begin_checkout"));
+            funnel.put("booking_created", rs.getLong("booking_created"));
+        }, from);
         out.put("funnel", funnel);
 
         out.put("topTours", jdbc.queryForList(
