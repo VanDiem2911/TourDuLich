@@ -63,9 +63,16 @@ public interface TourRepository extends JpaRepository<Tour, Long>, JpaSpecificat
             + "order by t.departureDate asc, t.id asc")
     List<Tour> findRelated(@Param("categoryId") Long categoryId, @Param("excludeId") Long excludeId, Pageable pageable);
 
-    @Query("select t from Tour t where t.status = com.tourdulich.entity.enums.TourStatus.ACTIVE "
+    interface DestinationImage {
+        String getDestination();
+
+        String getImageUrl();
+    }
+
+    @Query("select t.destination as destination, t.imageUrl as imageUrl from Tour t "
+            + "where t.status = com.tourdulich.entity.enums.TourStatus.ACTIVE "
             + "and t.destination is not null and t.destination <> '' order by t.id")
-    List<Tour> findActiveWithDestination();
+    List<DestinationImage> findActiveDestinationImages();
 
     @Query("select t from Tour t join fetch t.category "
             + "where t.status = com.tourdulich.entity.enums.TourStatus.ACTIVE and t.availableSeats <= :max "

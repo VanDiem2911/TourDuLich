@@ -121,11 +121,12 @@ public class TourService {
 
     public List<DestinationResponse> destinations() {
         Map<String, DestinationAcc> acc = new LinkedHashMap<>();
-        for (Tour t : tourRepository.findActiveWithDestination()) {
-            DestinationAcc a = acc.computeIfAbsent(t.getDestination().trim(), k -> new DestinationAcc());
+        for (TourRepository.DestinationImage row : tourRepository.findActiveDestinationImages()) {
+            DestinationAcc a = acc.computeIfAbsent(row.getDestination().trim(), k -> new DestinationAcc());
             a.count++;
-            if (a.imageUrl == null && t.getImageUrl() != null && !t.getImageUrl().isBlank()) {
-                a.imageUrl = t.getImageUrl();
+            String imageUrl = row.getImageUrl();
+            if (a.imageUrl == null && imageUrl != null && !imageUrl.isBlank()) {
+                a.imageUrl = imageUrl;
             }
         }
         return acc.entrySet().stream()
