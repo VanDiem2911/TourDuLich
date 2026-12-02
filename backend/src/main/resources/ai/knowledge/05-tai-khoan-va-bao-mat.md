@@ -17,4 +17,4 @@ Khách đã đăng nhập có thể cập nhật thông tin cá nhân, đổi m�
 Mật khẩu được mã hóa một chiều, nhân viên không xem được mật khẩu. Khách không nên chia sẻ mật khẩu, số thẻ hay mã OTP cho bất kỳ ai, kể cả qua khung chat. Trợ lý AI không yêu cầu và không lưu các thông tin này.
 
 ## Quên mật khẩu
-Website hiện chưa có chức năng tự đặt lại mật khẩu qua email. Khách liên hệ hotline 1900 1234 để được hỗ trợ.
+Ở trang Đăng nhập, bấm "Quên mật khẩu?" và nhập email đã đăng ký. Website gửi mã xác nhận 6 số về email, có hiệu lực 10 phút và chỉ dùng được một lần. Nhập đúng mã rồi mới đặt được mật khẩu mới. Nhập sai 5 lần thì phải gửi lại mã. Không thấy email thì kiểm tra mục Spam hoặc đợi 60 giây rồi bấm gửi lại mã. Cần hỗ trợ thêm, khách gọi hotline 1900 1234.

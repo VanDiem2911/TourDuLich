@@ -12,6 +12,7 @@ export default function Login() {
   const from = location.state?.from
   const justRegistered = location.state?.registered
   const sessionExpired = location.state?.expired
+  const passwordReset = location.state?.passwordReset
 
   const [form, setForm] = useState({ email: '', password: '' })
   const [error, setError] = useState('')
@@ -57,6 +58,11 @@ export default function Login() {
             Đăng ký tài khoản thành công! Vui lòng đăng nhập.
           </p>
         )}
+        {passwordReset && (
+          <p className="alert alert-success" role="status">
+            Đặt lại mật khẩu thành công! Vui lòng đăng nhập bằng mật khẩu mới.
+          </p>
+        )}
         {sessionExpired && (
           <p className="alert alert-error" role="status">
             Phiên đăng nhập đã hết hạn (quá 24 giờ). Vui lòng đăng nhập lại.
@@ -99,6 +105,9 @@ export default function Login() {
               required
             />
           </div>
+          <p className="auth-forgot">
+            <Link to="/forgot-password">Quên mật khẩu?</Link>
+          </p>
           <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
             {submitting && <span className="spinner" aria-hidden="true" />}
             {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}

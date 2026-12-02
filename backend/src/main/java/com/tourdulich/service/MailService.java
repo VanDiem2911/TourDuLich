@@ -111,6 +111,20 @@ public class MailService {
                 "Xin chào " + fullName + ",\n\n" + replyContent + "\n\nTrân trọng,\nWebsite Tour Du Lịch");
     }
 
+    /** Gọi từ AuthService nên @Async có hiệu lực: phản hồi không chậm đi khi email có tồn tại. */
+    @Async
+    public void sendPasswordResetCode(String to, String fullName, String code, int minutes) {
+        doSend(to, null,
+                "Mã đặt lại mật khẩu",
+                "Xin chào " + fullName + ",\n\n"
+                        + "Mã xác nhận để đặt lại mật khẩu của bạn là:\n\n"
+                        + "    " + code + "\n\n"
+                        + "Mã có hiệu lực " + minutes + " phút và chỉ dùng được một lần. "
+                        + "Không chia sẻ mã này cho bất kỳ ai.\n\n"
+                        + "Nếu bạn không yêu cầu, hãy bỏ qua email này; mật khẩu của bạn không thay đổi.\n\n"
+                        + "Trân trọng,\nWebsite Tour Du Lịch");
+    }
+
     public void sendRegistrationSuccess(User user) {
         send(user.getEmail(),
                 "Đăng ký tài khoản thành công",

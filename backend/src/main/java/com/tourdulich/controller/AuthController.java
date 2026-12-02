@@ -1,6 +1,7 @@
 package com.tourdulich.controller;
 
 import com.tourdulich.dto.auth.*;
+import com.tourdulich.dto.common.MessageResponse;
 import com.tourdulich.security.UserPrincipal;
 import com.tourdulich.service.AuthService;
 import jakarta.validation.Valid;
@@ -39,6 +40,21 @@ public class AuthController {
     @GetMapping("/google/config")
     public Map<String, Object> googleConfig() {
         return authService.googleConfig();
+    }
+
+    @PostMapping("/forgot-password")
+    public MessageResponse forgotPassword(@Valid @RequestBody ForgotPasswordRequest req) {
+        return authService.forgotPassword(req);
+    }
+
+    @PostMapping("/verify-reset-code")
+    public VerifyResetCodeResponse verifyResetCode(@Valid @RequestBody VerifyResetCodeRequest req) {
+        return authService.verifyResetCode(req);
+    }
+
+    @PostMapping("/reset-password")
+    public MessageResponse resetPassword(@Valid @RequestBody ResetPasswordRequest req) {
+        return authService.resetPassword(req);
     }
 
     @PostMapping("/refresh")
