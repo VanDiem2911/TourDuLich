@@ -135,10 +135,12 @@ public class CartService {
         List<CartItemResponse> items = new ArrayList<>();
         long total = 0;
         boolean changed = false;
-        for (Map.Entry<Long, CartLine> e : new ArrayList<>(cart.entrySet())) {
+        var entries = cart.entrySet().iterator();
+        while (entries.hasNext()) {
+            Map.Entry<Long, CartLine> e = entries.next();
             Tour t = tours.get(e.getKey());
             if (t == null || t.getStatus() != TourStatus.ACTIVE) {
-                cart.remove(e.getKey());
+                entries.remove();
                 changed = true;
                 continue;
             }
