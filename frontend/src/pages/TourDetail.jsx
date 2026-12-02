@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ChevronDown, Minus, Plus } from 'lucide-react'
 import { publicApi } from '../api'
@@ -35,6 +35,12 @@ export default function TourDetail() {
   const [children, setChildren] = useState(0)
   const [busy, setBusy] = useState(false)
   const [activeImg, setActiveImg] = useState(0)
+
+  const { days, notes, images } = useMemo(() => ({
+    days: parseItinerary(tour?.itinerary),
+    notes: parseNotes(tour?.notes),
+    images: [...new Set([tour?.imageUrl, ...(tour?.gallery || [])].filter(Boolean))],
+  }), [tour])
 
   // Ghi nhận lượt xem tour (mỗi lần mở một tour khác)
   useEffect(() => {
@@ -77,9 +83,6 @@ export default function TourDetail() {
   const seats = tour.availableSeats
   const total = adults * tour.adultPrice + children * (tour.childPrice ?? tour.adultPrice)
   const soldOut = seats <= 0
-  const days = parseItinerary(tour.itinerary)
-  const notes = parseNotes(tour.notes)
-  const images = [tour.imageUrl, ...(tour.gallery || [])].filter((u, i, a) => u && a.indexOf(u) === i)
   const onSale = tour.originalPrice > 0
   const maxAdults = Math.max(1, seats - children)
   const maxChildren = Math.max(0, seats - adults)
