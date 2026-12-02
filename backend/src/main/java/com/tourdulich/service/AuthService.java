@@ -1,6 +1,7 @@
 package com.tourdulich.service;
 
 import com.tourdulich.dto.auth.*;
+import com.tourdulich.dto.common.MessageResponse;
 import com.tourdulich.entity.User;
 import com.tourdulich.entity.enums.Role;
 import com.tourdulich.entity.enums.UserStatus;
@@ -8,6 +9,7 @@ import com.tourdulich.exception.ApiException;
 import com.tourdulich.repository.UserRepository;
 import com.tourdulich.security.GoogleTokenVerifier;
 import com.tourdulich.security.JwtService;
+import com.tourdulich.security.PasswordResetCodes;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -29,6 +31,7 @@ public class AuthService {
     private final JwtService jwtService;
     private final MailService mailService;
     private final GoogleTokenVerifier googleTokenVerifier;
+    private final PasswordResetCodes resetCodes;
 
     @Transactional
     public UserResponse register(RegisterRequest req) {
@@ -73,7 +76,7 @@ public class AuthService {
     /**
      * Đăng nhập bằng Google. Email đã có tài khoản thì đăng nhập vào tài khoản đó (Google đã xác minh email),
      * chưa có thì tự tạo tài khoản khách hàng. Tài khoản tạo qua Google có mật khẩu ngẫu nhiên không ai biết,
-     * nên chỉ đăng nhập được bằng Google (trừ khi sau này thêm chức năng đặt lại mật khẩu).
+     * nên chỉ đăng nhập được bằng Google, trừ khi đặt mật khẩu riêng qua chức năng quên mật khẩu.
      */
     @Transactional
     public AuthResponse loginWithGoogle(GoogleLoginRequest req) {
@@ -149,6 +152,50 @@ public class AuthService {
         }
         user.setPasswordHash(passwordEncoder.encode(req.newPassword()));
         userRepository.save(user);
+    }
+
+    /**
+     * Gửi mã 6 số đặt lại mật khẩu qua email. Luôn trả cùng một thông báo dù email có tồn tại hay không, hay xin mã
+     * quá nhanh, để không lộ email nào đã đăng ký (mail gửi bất đồng bộ nên thời gian phản hồi không lệch theo SMTP).
+     */
+    @Transactional(readOnly = true)
+    public MessageResponse forgotPassword(ForgotPasswordRequest req) {
+        userRepository.findByEmail(normalizeEmail(req.email()))
+                .filter(u -> u.getStatus() == UserStatus.ACTIVE)
+                .ifPresent(u -> resetCodes.issue(u.getId()).ifPresent(code ->
+                        mailService.sendPasswordResetCode(u.getEmail(), u.getFullName(), code,
+                                PasswordResetCodes.TTL_MINUTES)));
+        return new MessageResponse("Nếu email đã đăng ký, mã xác nhận đã được gửi. "
+                + "Vui lòng kiểm tra hộp thư (kể cả mục Spam).");
+    }
+
+    /** Bước 2: xác nhận mã 6 số, đúng thì cấp vé để đặt mật khẩu mới. */
+    @Transactional(readOnly = true)
+    public VerifyResetCodeResponse verifyResetCode(VerifyResetCodeRequest req) {
+        return userRepository.findByEmail(normalizeEmail(req.email()))
+                .filter(u -> u.getStatus() == UserStatus.ACTIVE)
+                .flatMap(u -> resetCodes.verify(u.getId(), req.code()))
+                .map(VerifyResetCodeResponse::new)
+                .orElseThrow(() -> ApiException.badRequest(
+                        "Mã xác nhận không đúng hoặc đã hết hạn. Nhập sai nhiều lần thì cần gửi lại mã mới!"));
+    }
+
+    /** Bước 3: đặt mật khẩu mới bằng vé nhận được ở bước 2. */
+    @Transactional
+    public MessageResponse resetPassword(ResetPasswordRequest req) {
+        // Kiểm tra trước khi dùng vé để gõ nhầm ô xác nhận không làm mất vé
+        if (!req.newPassword().equals(req.confirmPassword())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Dữ liệu không hợp lệ",
+                    Map.of("confirmPassword", "Xác nhận mật khẩu không khớp"));
+        }
+        User user = userRepository.findByEmail(normalizeEmail(req.email()))
+                .filter(u -> u.getStatus() == UserStatus.ACTIVE)
+                .filter(u -> resetCodes.redeem(u.getId(), req.resetToken()))
+                .orElseThrow(() -> ApiException.badRequest(
+                        "Phiên đặt lại mật khẩu không hợp lệ hoặc đã hết hạn, vui lòng xin mã mới!"));
+        user.setPasswordHash(passwordEncoder.encode(req.newPassword()));
+        userRepository.save(user);
+        return new MessageResponse("Đặt lại mật khẩu thành công! Vui lòng đăng nhập bằng mật khẩu mới.");
     }
 
     private AuthResponse issueTokens(User user, long sessionExpiresAt) {

@@ -39,6 +39,9 @@ public class RateLimitInterceptor implements HandlerInterceptor {
             new Rule("POST", "/api/auth/login", 5),
             new Rule("POST", "/api/auth/register", 5),
             new Rule("POST", "/api/auth/google", 10),
+            new Rule("POST", "/api/auth/forgot-password", 5, Duration.ofMinutes(15)), // mỗi lần gửi một email
+            new Rule("POST", "/api/auth/verify-reset-code", 10),
+            new Rule("POST", "/api/auth/reset-password", 10),
             new Rule("POST", "/api/auth/refresh", 10),
             new Rule("POST", "/api/bookings", 10),
             new Rule("POST", "/api/contacts", 5, Duration.ofHours(1)),
