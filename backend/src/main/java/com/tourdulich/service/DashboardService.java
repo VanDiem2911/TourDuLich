@@ -1,6 +1,5 @@
 package com.tourdulich.service;
 
-import com.tourdulich.dto.admin.BookingStat;
 import com.tourdulich.dto.admin.DashboardStats;
 import com.tourdulich.dto.admin.MonthRevenue;
 import com.tourdulich.entity.enums.BookingStatus;
@@ -84,25 +83,17 @@ public class DashboardService {
     private List<MonthRevenue> revenueByMonth() {
         YearMonth now = YearMonth.now(VN);
         YearMonth start = now.minusMonths(11);
-        Map<YearMonth, long[]> acc = new LinkedHashMap<>();
+        Map<YearMonth, MonthRevenue> months = new LinkedHashMap<>();
         for (int i = 0; i < 12; i++) {
-            acc.put(start.plusMonths(i), new long[2]);
+            YearMonth month = start.plusMonths(i);
+            months.put(month, new MonthRevenue(month.toString(), 0, 0));
         }
         LocalDateTime from = start.atDay(1).atStartOfDay();
-        for (BookingStat s : bookingRepository.findStatsSince(from)) {
-            long[] a = acc.get(YearMonth.from(s.createdAt()));
-            if (a == null) {
-                continue;
-            }
-            if (s.paymentStatus() == PaymentStatus.PAID) {
-                a[0] += Money.vnd(s.totalAmount());
-            }
-            if (s.bookingStatus() != BookingStatus.CANCELLED) {
-                a[1]++;
-            }
+        LocalDateTime to = now.plusMonths(1).atDay(1).atStartOfDay();
+        for (BookingRepository.MonthlyTotals totals : bookingRepository.findMonthlyTotals(from, to)) {
+            YearMonth month = YearMonth.of(totals.getBookingYear(), totals.getBookingMonth());
+            months.put(month, new MonthRevenue(month.toString(), Money.vnd(totals.getRevenue()), totals.getBookingCount()));
         }
-        List<MonthRevenue> out = new ArrayList<>();
-        acc.forEach((ym, a) -> out.add(new MonthRevenue(ym.toString(), a[0], a[1])));
-        return out;
+        return new ArrayList<>(months.values());
     }
 }

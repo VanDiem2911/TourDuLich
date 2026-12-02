@@ -1,6 +1,5 @@
 package com.tourdulich.repository;
 
-import com.tourdulich.dto.admin.BookingStat;
 import com.tourdulich.entity.Booking;
 import com.tourdulich.entity.enums.BookingStatus;
 import com.tourdulich.entity.enums.PaymentStatus;
@@ -71,9 +70,27 @@ public interface BookingRepository extends JpaRepository<Booking, Long>, JpaSpec
     @Query("select b.bookingStatus, count(b) from Booking b group by b.bookingStatus")
     List<Object[]> countGroupedByStatus();
 
-    @Query("select new com.tourdulich.dto.admin.BookingStat(b.createdAt, b.totalAmount, b.paymentStatus, b.bookingStatus) "
-            + "from Booking b where b.createdAt >= :from")
-    List<BookingStat> findStatsSince(@Param("from") LocalDateTime from);
+    interface MonthlyTotals {
+        int getBookingYear();
+
+        int getBookingMonth();
+
+        BigDecimal getRevenue();
+
+        long getBookingCount();
+    }
+
+    @Query("""
+            select year(b.createdAt) as bookingYear, month(b.createdAt) as bookingMonth,
+                   sum(case when b.paymentStatus = com.tourdulich.entity.enums.PaymentStatus.PAID
+                            then round(b.totalAmount, 0) else 0 end) as revenue,
+                   count(case when b.bookingStatus <> com.tourdulich.entity.enums.BookingStatus.CANCELLED
+                              then 1 end) as bookingCount
+            from Booking b
+            where b.createdAt >= :from and b.createdAt < :to
+            group by year(b.createdAt), month(b.createdAt)
+            """)
+    List<MonthlyTotals> findMonthlyTotals(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
 
     /** [userId, count]. */
     @Query("select b.user.id, count(b) from Booking b where b.user.id in :ids group by b.user.id")
