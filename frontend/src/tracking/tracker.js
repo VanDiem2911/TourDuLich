@@ -12,9 +12,9 @@
  */
 import { useEffect, useSyncExternalStore } from 'react'
 import { useLocation } from 'react-router-dom'
-import { tokenStore } from '../api/client'
+import { API_BASE, tokenStore } from '../api/client'
 
-const ENDPOINT = '/api/tracking/events'
+const ENDPOINT = `${API_BASE}/api/tracking/events`
 const K = { aid: 'td_aid', sid: 'td_sid', last: 'td_last', consent: 'td_consent', viewed: 'td_viewed' }
 const SESSION_IDLE_MS = 30 * 60 * 1000
 const FLUSH_MS = 5000

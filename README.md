@@ -164,6 +164,11 @@ mvn test
 Backend chạy trên Render ([render.yaml](render.yaml), `backend/Dockerfile`), frontend trên Vercel ([frontend/vercel.json](frontend/vercel.json) chuyển `/api` về backend).
 CSDL MariaDB 11.7+ đặt ở nơi khác, điền vào `DB_URL`. Hướng dẫn chi tiết kèm thanh toán QR: [docs/HUONG_DAN_THANH_TOAN_SEPAY.md](docs/HUONG_DAN_THANH_TOAN_SEPAY.md).
 
+**Trỏ frontend sang một backend khác (ví dụ backend chạy trên máy và mở ra ngoài bằng Cloudflare Tunnel):** trên Vercel vào
+Settings > Environment Variables, thêm `VITE_API_URL` = địa chỉ backend (ví dụ `https://xxxx.trycloudflare.com`, không có `/` cuối), rồi Redeploy
+(biến `VITE_*` được gắn vào bản build nên phải build lại). Đồng thời đặt `CORS_ALLOWED_ORIGINS` của backend gồm địa chỉ Vercel của frontend.
+Bỏ trống `VITE_API_URL` thì frontend quay về cách cũ: gọi `/api` và `vercel.json` chuyển tiếp về backend. Xem [frontend/.env.example](frontend/.env.example).
+
 ## 10. Cấu trúc thư mục
 
 ```

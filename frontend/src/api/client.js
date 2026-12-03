@@ -50,8 +50,20 @@ export const tokenStore = {
 /** Phát khi phiên đăng nhập hết hạn hẳn (refresh thất bại) để AuthContext dọn state. */
 export const SESSION_EXPIRED_EVENT = 'auth:session-expired'
 
+/**
+ * Địa chỉ gốc của backend, đọc từ biến môi trường VITE_API_URL lúc build (vd. https://xxxx.trycloudflare.com).
+ * Để trống = gọi cùng origin qua '/api': Vite proxy khi dev, nginx khi chạy Docker, rewrites của vercel.json trên Vercel.
+ * Có giá trị = FE gọi thẳng sang backend (khác origin) nên backend phải cho phép origin của FE trong CORS_ALLOWED_ORIGINS.
+ */
+export const API_BASE = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '').replace(/\/api$/, '')
+
+/** Ảnh admin tải lên có dạng /uploads/xxx.jpg do backend phục vụ; khi FE và BE khác origin phải nối thêm địa chỉ backend. */
+export function assetUrl(url) {
+  return API_BASE && typeof url === 'string' && url.startsWith('/uploads/') ? API_BASE + url : url
+}
+
 const api = axios.create({
-  baseURL: '/api',
+  baseURL: `${API_BASE}/api`,
   withCredentials: true, // giữ nguyên cấu hình cũ; xác thực bằng header Bearer, giỏ tour lưu CSDL theo tài khoản
   timeout: 15000,
 })
@@ -74,7 +86,7 @@ async function refreshAccessToken() {
   const refreshToken = tokenStore.getRefresh()
   if (!refreshToken) throw new Error('no refresh token')
   // Dùng axios gốc để không đi qua interceptor này (tránh vòng lặp vô hạn)
-  const { data } = await axios.post('/api/auth/refresh', { refreshToken }, { withCredentials: true })
+  const { data } = await axios.post(`${API_BASE}/api/auth/refresh`,{ refreshToken }, { withCredentials: true })
   tokenStore.set(data.accessToken, data.refreshToken, data.sessionExpiresAt)
   return data.accessToken
 }

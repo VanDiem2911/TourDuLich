@@ -5,7 +5,7 @@ import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../components/Toast'
 import ConfirmDialog from '../components/ConfirmDialog'
-import { getErrorMessage } from '../api/client'
+import { assetUrl, getErrorMessage } from '../api/client'
 import { fmtDate, money } from '../utils/format'
 import { track } from '../tracking/tracker'
 
@@ -103,7 +103,7 @@ export default function Cart() {
             return (
               <article key={it.tourId} className="cart-item">
                 <Link to={`/tours/${it.tourId}`} className="cart-item__img">
-                  <img src={it.imageUrl} alt="" />
+                  <img src={assetUrl(it.imageUrl)} alt="" />
                 </Link>
                 <div>
                   <h3>

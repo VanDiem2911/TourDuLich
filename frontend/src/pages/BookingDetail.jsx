@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { bookingApi } from '../api'
-import { getErrorMessage } from '../api/client'
+import { assetUrl, getErrorMessage } from '../api/client'
 import { useAsync } from '../hooks/useAsync'
 import { useToast } from '../components/Toast'
 import StatusTag from '../components/StatusTag'
@@ -92,7 +92,7 @@ export default function BookingDetail() {
           <h2 style={{ fontSize: '1.5rem' }}>Hành trình</h2>
           {b.items.map((it) => (
             <article key={`${it.tourId}-${it.tourName}`} className="cart-item" style={{ gridTemplateColumns: '140px 1fr auto' }}>
-              <Link to={`/tours/${it.tourId}`} className="cart-item__img">{it.imageUrl && <img src={it.imageUrl} alt="" />}</Link>
+              <Link to={`/tours/${it.tourId}`} className="cart-item__img">{it.imageUrl && <img src={assetUrl(it.imageUrl)} alt="" />}</Link>
               <div>
                 <h3><Link to={`/tours/${it.tourId}`}>{it.tourName}</Link></h3>
                 <p className="cart-item__meta">Khởi hành {fmtDate(it.departureDate)}</p>

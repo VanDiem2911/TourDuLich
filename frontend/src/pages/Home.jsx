@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, Search } from 'lucide-react'
 import { publicApi } from '../api'
+import { assetUrl } from '../api/client'
 import { useAsync } from '../hooks/useAsync'
 import TourCard from '../components/TourCard'
 
@@ -128,7 +129,7 @@ function Destinations() {
             ? Array.from({ length: 6 }).map((_, n) => <div key={n} className="skeleton dest" />)
             : list.map((d) => (
                 <Link key={d.destination} to={`/tours?destination=${encodeURIComponent(d.destination)}`} className="dest">
-                  <img src={d.imageUrl} alt="" loading="lazy" />
+                  <img src={assetUrl(d.imageUrl)} alt="" loading="lazy" />
                   <span className="dest__label">
                     <strong>{d.destination}</strong>
                     <small>{d.tourCount} hành trình</small>

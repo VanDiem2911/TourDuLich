@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Maximize2, MessageCircle, Minimize2, RotateCcw, SendHorizontal, Sparkles, X } from 'lucide-react'
 import { aiApi } from '../api'
-import { getErrorMessage } from '../api/client'
+import { assetUrl, getErrorMessage } from '../api/client'
 import { money } from '../utils/format'
 import { recentTours, track } from '../tracking/tracker'
 import ChatMarkdown from './ChatMarkdown'
@@ -48,7 +48,7 @@ function SourceCards({ sources }) {
       {sources.map((s) => (
         <li key={s.tourId}>
           <Link to={s.url} className="chat-source" data-track="chat-source" data-tour-id={s.tourId}>
-            {s.imageUrl && <img src={s.imageUrl} alt="" loading="lazy" width="76" height="58" />}
+            {s.imageUrl && <img src={assetUrl(s.imageUrl)} alt="" loading="lazy" width="76" height="58" />}
             <span className="chat-source__body">
               <span className="chat-source__name">{s.name}</span>
               <span className="chat-source__meta">

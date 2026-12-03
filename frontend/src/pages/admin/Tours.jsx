@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, ChevronDown, Image as ImageIcon, Pencil, Plus, Trash2, Upload } from 'lucide-react'
 import { adminApi } from '../../api'
-import { getErrorMessage } from '../../api/client'
+import { assetUrl, getErrorMessage } from '../../api/client'
 import { TOUR_STATUS, fmtDateTime, money, parseItinerary } from '../../utils/format'
 import { useAsync } from '../../hooks/useAsync'
 import StatusTag from '../../components/StatusTag'
@@ -196,7 +196,7 @@ function ImageField({ value, onChange, error }) {
     <div className="img-field">
       <div className="img-field__preview">
         {value && !broken ? (
-          <img src={value} alt="Ảnh đại diện tour" onError={() => setBroken(true)} />
+          <img src={assetUrl(value)} alt="Ảnh đại diện tour" onError={() => setBroken(true)} />
         ) : (
           <span>
             <ImageIcon size={26} aria-hidden="true" style={{ display: 'block', margin: '0 auto 4px' }} />
@@ -746,7 +746,7 @@ export default function AdminTours() {
                   list.rows.map((t) => (
                     <tr key={t.id}>
                       <td>
-                        {t.imageUrl ? <img className="thumb" src={t.imageUrl} alt="" loading="lazy" /> : <span className="thumb-ph" aria-hidden="true"><ImageIcon size={18} /></span>}
+                        {t.imageUrl ? <img className="thumb" src={assetUrl(t.imageUrl)} alt="" loading="lazy" /> : <span className="thumb-ph" aria-hidden="true"><ImageIcon size={18} /></span>}
                       </td>
                       <td className="nowrap num">{t.tourCode}</td>
                       <td style={{ minWidth: 220 }}>

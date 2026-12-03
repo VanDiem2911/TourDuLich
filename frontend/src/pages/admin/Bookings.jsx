@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Check, CircleDollarSign, Eye, RotateCcw, X } from 'lucide-react'
 import { adminApi } from '../../api'
-import { getErrorMessage } from '../../api/client'
+import { assetUrl, getErrorMessage } from '../../api/client'
 import { BOOKING_STATUS, PAYMENT_STATUS, fmtDate, fmtDateTime, money } from '../../utils/format'
 import { useAsync } from '../../hooks/useAsync'
 import StatusTag from '../../components/StatusTag'
@@ -283,7 +283,7 @@ function BookingDrawer({ id, onClose, onChanged }) {
               <ul className="det-items">
                 {b.items?.map((it, i) => (
                   <li key={`${it.tourId}-${i}`} className="det-item">
-                    {it.imageUrl ? <img src={it.imageUrl} alt="" loading="lazy" /> : <span className="thumb-ph" aria-hidden="true" />}
+                    {it.imageUrl ? <img src={assetUrl(it.imageUrl)} alt="" loading="lazy" /> : <span className="thumb-ph" aria-hidden="true" />}
                     <div>
                       <h4>{it.tourName}</h4>
                       <p>Khởi hành {fmtDateTime(it.departureDate)}</p>

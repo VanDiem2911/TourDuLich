@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ChevronDown, Minus, Plus } from 'lucide-react'
 import { publicApi } from '../api'
-import { getErrorMessage } from '../api/client'
+import { assetUrl, getErrorMessage } from '../api/client'
 import { useAsync } from '../hooks/useAsync'
 import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
@@ -41,7 +41,7 @@ export default function TourDetail() {
   const { days, notes, images } = useMemo(() => ({
     days: parseItinerary(tour?.itinerary),
     notes: parseNotes(tour?.notes),
-    images: [...new Set([tour?.imageUrl, ...(tour?.gallery || [])].filter(Boolean))],
+    images: [...new Set([tour?.imageUrl, ...(tour?.gallery || [])].filter(Boolean).map(assetUrl))],
   }), [tour])
 
   // Ghi nhận lượt xem tour (mỗi lần mở một tour khác)

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { bookingApi } from '../api'
+import { assetUrl } from '../api/client'
 import { useAsync } from '../hooks/useAsync'
 import Pagination from '../components/Pagination'
 import StatusTag from '../components/StatusTag'
@@ -63,7 +64,7 @@ export default function MyBookings() {
         <div>
           {rows.map((b) => (
             <article key={b.id} className="order-row">
-              <div className="order-row__img">{b.firstTourImage && <img src={b.firstTourImage} alt="" loading="lazy" />}</div>
+              <div className="order-row__img">{b.firstTourImage && <img src={assetUrl(b.firstTourImage)} alt="" loading="lazy" />}</div>
               <div>
                 <h3>
                   <Link to={`/my-bookings/${b.id}`} style={{ color: 'var(--ink)', textDecoration: 'none' }}>
